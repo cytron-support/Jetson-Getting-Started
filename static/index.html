@@ -1,0 +1,3716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jetson Orin Nano Diagnosis Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ==========================================================================
+     1. BALANCED, EYE-FRIENDLY THEME TOKENS
+     ========================================================================== */
+  :root {
+    --stage-bg: radial-gradient(circle at 50% 44%, #cfd7e0 0%, #bcc6d2 100%);
+    --bg: #c6cfd9;
+    --sidebar-bg: #e2e8ef;
+    --card: #eef2f6;
+    --card-elev: #f5f8fb;
+    --glass: rgba(238, 242, 246, 0.88);
+    --glass-solid: rgba(242, 246, 250, 0.96);
+    --border: #b5c1ce;
+    --border-soft: rgba(21, 28, 36, 0.11);
+    --ink: #151c24;
+    --mute: #435160;
+    --subtle: rgba(21, 28, 36, 0.06);
+    --nv: #4b7800;
+    --nv-bright: #76b900;
+    --nv-soft: rgba(75, 120, 0, 0.2);
+    --accent: #1d63b8;
+    --accent-soft: rgba(29, 99, 184, 0.13);
+    --ok: #0b875b;
+    --warn: #c27803;
+    --bad: #c82829;
+    --shadow: 0 12px 30px -8px rgba(15, 25, 38, 0.18), 0 2px 6px rgba(15, 25, 38, 0.07);
+    --chart-grid: rgba(21, 28, 36, 0.10);
+    --chart-tick: #435160;
+  }
+
+  body.theme-charcoal {
+    --stage-bg: radial-gradient(circle at 50% 44%, #2d3642 0%, #212832 100%);
+    --bg: #252d38;
+    --sidebar-bg: #28313d;
+    --card: #313b48;
+    --card-elev: #394454;
+    --glass: rgba(45, 54, 66, 0.88);
+    --glass-solid: rgba(49, 59, 72, 0.96);
+    --border: #465466;
+    --border-soft: rgba(238, 243, 248, 0.12);
+    --ink: #eef3f8;
+    --mute: #a7b6c7;
+    --subtle: rgba(238, 243, 248, 0.08);
+    --nv: #76b900;
+    --nv-bright: #8ed000;
+    --nv-soft: rgba(118, 185, 0, 0.24);
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.18);
+    --ok: #22c58b;
+    --warn: #f5a524;
+    --bad: #f25c5c;
+    --shadow: 0 16px 36px -8px rgba(8, 12, 18, 0.45), 0 2px 8px rgba(8, 12, 18, 0.25);
+    --chart-grid: rgba(238, 243, 248, 0.11);
+    --chart-tick: #a7b6c7;
+  }
+
+  body.theme-cad {
+    --stage-bg: radial-gradient(circle at 50% 44%, #2a4059 0%, #203349 100%);
+    --bg: #24384f;
+    --sidebar-bg: #21344a;
+    --card: #263c54;
+    --card-elev: #2d4662;
+    --glass: rgba(36, 56, 79, 0.88);
+    --glass-solid: rgba(38, 60, 84, 0.96);
+    --border: #3d5a7a;
+    --border-soft: rgba(234, 242, 251, 0.14);
+    --ink: #eaf2fb;
+    --mute: #9fb8d4;
+    --subtle: rgba(234, 242, 251, 0.08);
+    --nv: #76b900;
+    --nv-bright: #8ed000;
+    --nv-soft: rgba(118, 185, 0, 0.24);
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.20);
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --shadow: 0 16px 36px -8px rgba(8, 16, 28, 0.48), 0 2px 8px rgba(8, 16, 28, 0.28);
+    --chart-grid: rgba(159, 184, 212, 0.16);
+    --chart-tick: #9fb8d4;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 425px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  body.sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr) 0px;
+  }
+  body.sidebar-collapsed aside#sidebar {
+    display: none;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ==========================================================================
+     2. 3D STAGE & GLASS SURFACES
+     ========================================================================== */
+  #stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--stage-bg);
+    user-select: none;
+    transition: background 0.35s ease;
+  }
+  #cv {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  #cv:active { cursor: grabbing; }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  .hidden-overlay {
+    display: none !important;
+  }
+
+  /* ==========================================================================
+     3. TOP-LEFT TELEMETRY HUD
+     ========================================================================== */
+  .hud-top {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    max-width: min(390px, calc(100% - 32px));
+    z-index: 12;
+  }
+  .hud-eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .hud-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nv);
+  }
+  .conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    color: var(--mute);
+  }
+  .conn-badge.live {
+    background: var(--nv-soft);
+    border-color: var(--nv);
+    color: var(--nv);
+  }
+  .conn-badge.demo {
+    background: rgba(194, 120, 3, 0.16);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  .conn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .hud-top h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 7px;
+  }
+  .score-num {
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .score-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #sum {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  #subTelemetry {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+  }
+
+  /* ==========================================================================
+     4. TOP-RIGHT VIEW / POPUPS TOGGLE TOOLBAR
+     ========================================================================== */
+  .popup-toolbar {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 20;
+    padding: 6px 8px;
+    border-radius: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: min(440px, calc(100% - 32px));
+  }
+  .toolbar-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mute);
+    padding: 0 4px;
+  }
+  .tbtn {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--subtle);
+    color: var(--mute);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tbtn:hover {
+    color: var(--ink);
+    background: var(--card-elev);
+  }
+  .tbtn[aria-pressed="true"] {
+    background: var(--nv-soft);
+    border-color: var(--nv);
+    color: var(--ink);
+  }
+  .tbtn.master-btn {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  /* ==========================================================================
+     5. FLOATING 3D CALLOUT PINS & TOAST
+     ========================================================================== */
+  #calloutsLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+  #calloutLines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .pin-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink);
+    background: var(--glass-solid);
+    border: 1.5px solid var(--border);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .pin-label:hover, .pin-label.active {
+    border-color: var(--nv);
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  .pin-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+
+  .close-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--subtle);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .close-x:hover {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+  }
+
+  #toast {
+    position: absolute;
+    top: 66px;
+    right: 16px;
+    max-width: min(360px, calc(100% - 32px));
+    background: var(--glass-solid);
+    color: var(--ink);
+    border: 1.5px solid var(--nv);
+    box-shadow: var(--shadow);
+    padding: 9px 10px 9px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: none;
+    z-index: 25;
+  }
+  #toast.on {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  /* ==========================================================================
+     6. ERGONOMIC & COLLAPSIBLE BOTTOM CONFIGURATOR DOCK
+     ========================================================================== */
+  .dock {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 9px 12px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 14;
+    transition: padding 0.2s ease, gap 0.2s ease;
+  }
+  .dock.collapsed {
+    padding: 7px 11px;
+    gap: 0;
+  }
+  .dock.collapsed .dock-body {
+    display: none;
+  }
+  .dock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dock-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .dock-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .dock-group-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--mute);
+    padding: 0 2px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--subtle);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  button, select {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--card);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+  }
+  .btn-primary {
+    background: var(--nv);
+    color: #152400;
+    border-color: var(--nv);
+    padding: 5px 12px;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.55; cursor: default; }
+
+  .dock-pill-btn {
+    font-size: 11.5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    color: var(--mute);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dock-pill-btn:hover {
+    color: var(--ink);
+    border-color: var(--mute);
+  }
+  .dock-pill-btn[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .ctrl-group select {
+    padding: 2px 4px;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    font-size: 11.5px;
+  }
+  .ctrl-group select option {
+    background: #252d38;
+    color: #eef3f8;
+  }
+
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .exp-step {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    color: var(--mute);
+  }
+  .exp-step:hover {
+    color: var(--ink);
+    border-color: var(--nv);
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 82px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--nv-bright);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .cam-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cam-btn {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+  }
+  .cam-btn.active {
+    border-color: var(--nv);
+    background: var(--nv-soft);
+    color: var(--ink);
+  }
+
+  /* ==========================================================================
+     7. HIGH-READABILITY SIDEBAR, INSPECTOR & 6 DIAGNOSTIC GRAPHS
+     ========================================================================== */
+  aside#sidebar {
+    background: var(--sidebar-bg);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 15;
+    scroll-behavior: smooth;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 14px 15px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+  #rep {
+    border: 1.5px solid var(--nv);
+    background: var(--card-elev);
+    box-shadow: 0 8px 22px -6px rgba(118, 185, 0, 0.25);
+    animation: repSlideIn 0.28s ease-out;
+  }
+  @keyframes repSlideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .pill-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .badge.nv {
+    background: var(--nv-soft);
+    border-color: var(--nv);
+    color: var(--nv);
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  #plist {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  #plist button {
+    display: grid;
+    grid-template-columns: 12px 9px 1fr auto;
+    gap: 9px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--card-elev);
+    border: 1px solid var(--border-soft);
+  }
+  #plist button:hover {
+    border-color: var(--border);
+  }
+  #plist button[aria-current="true"] {
+    border-color: var(--nv);
+    box-shadow: inset 0 0 0 1px var(--nv);
+  }
+  .part-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .l1 .dot { background: var(--warn); }
+  .l2 .dot { background: var(--bad); }
+  #plist .v {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--mute);
+    font-size: 11px;
+  }
+
+  .collapse-btn {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    color: var(--mute);
+  }
+  #dTitle { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  #dVal { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 700; }
+  #dStat {
+    display: inline-block;
+    margin: 6px 0 8px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+  }
+  #dSpec {
+    margin: 0 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: var(--card-elev);
+    border: 1px solid var(--border-soft);
+  }
+  #dTip { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mute); }
+
+  #dExtra { margin-top: 10px; }
+  .core-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px 12px;
+  }
+  .bar-item { display: flex; flex-direction: column; gap: 3px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .bar-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .rail-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .rail-chip {
+    background: var(--card-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rail-chip span:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .rail-chip span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Inspector Sub-Widgets: 4× USB Grid & 40-Pin GPIO Header Table */
+  .usb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .usb-card {
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .usb-card.active {
+    border-color: #0284c7;
+  }
+  .usb-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--mute);
+  }
+  .usb-card-dev {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .usb-card-spd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+  }
+
+  .gpio-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--mute);
+  }
+  .gpio-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .gpio-grid-40 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 9px;
+    background: var(--card-elev);
+    border: 1px solid var(--border-soft);
+  }
+  .gpio-pin {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+  }
+  .gpio-pin.active {
+    border-color: var(--nv);
+    background: var(--nv-soft);
+  }
+  .gpio-num {
+    min-width: 20px;
+    text-align: center;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #0f172a;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+  .gpio-pin.pwr3v3 .gpio-num { background: #f59e0b; color: #111827; }
+  .gpio-pin.pwr5v .gpio-num  { background: #ef4444; color: #ffffff; }
+  .gpio-pin.gnd .gpio-num    { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+  .gpio-pin.i2c .gpio-num    { background: #38bdf8; color: #0f172a; }
+  .gpio-pin.spi .gpio-num    { background: #a855f7; color: #ffffff; }
+  .gpio-pin.uart .gpio-num   { background: #22c55e; color: #0f172a; }
+  .gpio-pin.pwm .gpio-num    { background: #ec4899; color: #ffffff; }
+  .gpio-pin.i2s .gpio-num    { background: #14b8a6; color: #0f172a; }
+  .gpio-pin.gpio .gpio-num   { background: #84cc16; color: #0f172a; }
+  .gpio-pin-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .gpio-pin-name {
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gpio-pin-state {
+    font-size: 9px;
+    color: var(--mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ch { position: relative; height: 158px; }
+  .ch-sm { position: relative; height: 135px; }
+  .ch-radar { position: relative; height: 215px; }
+
+  #report li {
+    font-size: 12px;
+    line-height: 1.48;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  #report li:last-child { border-bottom: none; }
+  #report .e {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--bad);
+    word-break: break-word;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 7px 14px;
+    font-size: 12.5px;
+    margin: 0;
+  }
+  .kv dt { color: var(--mute); font-weight: 500; }
+  .kv dd {
+    margin: 0;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  .proc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .proc-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .proc-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .proc-top span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+  }
+
+  #err {
+    position: absolute;
+    inset: 38% 10% auto;
+    text-align: center;
+    color: var(--bad);
+    background: var(--glass-solid);
+    border: 1.5px solid var(--bad);
+    padding: 18px;
+    border-radius: 14px;
+    z-index: 50;
+  }
+
+  /* ==========================================================================
+     8. DRAGGABLE, MINIMIZABLE & COLLAPSIBLE AI ASSISTANT OVERLAY
+     ========================================================================== */
+  #jaiFab {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 99998;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 17px;
+    border-radius: 999px;
+    border: 1px solid #60a5fa;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font: 600 13px/1 'Instrument Sans', system-ui, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(29, 78, 216, 0.48), 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  }
+  #jaiFab:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.56), 0 4px 10px rgba(0, 0, 0, 0.4);
+  }
+  .jai-fab-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #93c5fd;
+    box-shadow: 0 0 8px #93c5fd;
+  }
+
+  #jaiPanel {
+    position: fixed;
+    right: 20px;
+    bottom: 74px;
+    z-index: 99999;
+    width: min(460px, calc(100vw - 32px));
+    height: min(580px, calc(100vh - 104px));
+    display: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid #465466;
+    background: rgba(31, 39, 49, 0.96);
+    color: #eef3f8;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    box-shadow: 0 22px 50px rgba(6, 10, 16, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+  }
+  #jaiPanel.open {
+    display: flex;
+  }
+  #jaiPanel.minimized {
+    height: auto !important;
+    width: min(320px, calc(100vw - 32px));
+  }
+  #jaiPanel.minimized .jai-controls-box,
+  #jaiPanel.minimized .jai-log,
+  #jaiPanel.minimized .jai-input-row {
+    display: none;
+  }
+
+  .jai-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(41, 50, 63, 0.95);
+    border-bottom: 1px solid rgba(238, 243, 248, 0.10);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  #jaiPanel.minimized .jai-header {
+    border-bottom: none;
+  }
+  .jai-header:active {
+    cursor: grabbing;
+  }
+  .jai-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+    min-width: 0;
+  }
+  .jai-grip {
+    color: #7c8ea3;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: -1px;
+  }
+  .jai-status-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+  }
+  .jai-win-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .jai-win-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid #465466;
+    background: #313b48;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .jai-win-btn:hover {
+    background: #435061;
+    color: #fff;
+  }
+  .jai-win-btn.close:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .jai-controls-box {
+    padding: 9px 12px;
+    background: rgba(36, 45, 57, 0.72);
+    border-bottom: 1px solid rgba(238, 243, 248, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .jai-controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .jai-controls-bar-left,
+  .jai-controls-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .jai-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .jai-controls.collapsed {
+    display: none;
+  }
+  .jai-btn {
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid #465466;
+    background: #2c3542;
+    color: #e2e8f0;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .jai-btn:hover:not(:disabled) {
+    background: #394556;
+    border-color: #64748b;
+  }
+  .jai-btn.primary {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .jai-btn.primary:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+  .jai-btn.subtle {
+    background: rgba(255, 255, 255, 0.05);
+    color: #a7b6c7;
+  }
+  .jai-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .jai-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #181f28;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .jai-msg {
+    padding: 9px 11px;
+    border-radius: 9px;
+    word-break: break-word;
+  }
+  .jai-msg.user {
+    background: #1e3a8a;
+    border: 1px solid #2563eb;
+    color: #eff6ff;
+    align-self: flex-end;
+    max-width: 88%;
+  }
+  .jai-msg.assistant {
+    background: #26303d;
+    border: 1px solid #3b4758;
+    color: #eef3f8;
+    align-self: stretch;
+  }
+  .jai-msg.system {
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2px 4px;
+    font-size: 11.5px;
+  }
+
+  .jai-input-row {
+    display: flex;
+    gap: 7px;
+    padding: 10px 12px;
+    background: rgba(36, 45, 57, 0.95);
+    border-top: 1px solid rgba(238, 243, 248, 0.09);
+  }
+  #jaiInput {
+    flex: 1;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid #465466;
+    background: #181f28;
+    color: #f8fafc;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-size: 13px;
+  }
+  #jaiInput:focus {
+    outline: none;
+    border-color: #38bdf8;
+  }
+
+  @media (max-width: 980px) {
+    html, body { overflow: auto; height: auto; }
+    body, body.sidebar-collapsed {
+      grid-template-columns: 1fr;
+      grid-template-rows: 74vh auto;
+    }
+    body.sidebar-collapsed { grid-template-rows: 100vh 0; }
+    aside#sidebar {
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+  }
+</style>
+</head>
+<body class="theme-charcoal">
+
+<main id="stage">
+  <canvas id="cv" aria-label="Interactive 3D NVIDIA Jetson Orin Nano Developer Kit"></canvas>
+
+  <div id="calloutsLayer">
+    <svg id="calloutLines"></svg>
+    <div id="calloutPins"></div>
+  </div>
+
+  <div id="hudOverlay" class="hud-top glass">
+    <div class="hud-eyebrow-row">
+      <span class="hud-eyebrow">NVIDIA Ampere · 6-Core Cortex-A78AE</span>
+      <span id="connBadge" class="conn-badge"><span class="conn-dot"></span><span id="live">Connecting…</span></span>
+    </div>
+    <h1>Jetson Orin Nano Diagnosis</h1>
+    <div class="score-row">
+      <b class="score-num" id="score">--</b>
+      <div class="score-meta">
+        <span id="sum">Waiting for telemetry</span>
+        <span id="subTelemetry">TMAX --°C · GPU --% · FAN -- RPM</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="popup-toolbar glass" role="toolbar" aria-label="Toggle overlays">
+    <span class="toolbar-label">View</span>
+    <button class="tbtn" data-toggle="hud" aria-pressed="true">HUD</button>
+    <button class="tbtn" data-toggle="labels" aria-pressed="true">3D Labels</button>
+    <button class="tbtn" data-toggle="dock" aria-pressed="true">Controls</button>
+    <button class="tbtn" data-toggle="toasts" aria-pressed="true">Toasts</button>
+    <button class="tbtn" data-toggle="sidebar" aria-pressed="true">Sidebar</button>
+    <button id="masterToggleBtn" class="tbtn master-btn">Hide All</button>
+  </div>
+
+  <div id="toast" role="status">
+    <span id="toastMsg"></span>
+    <button id="toastClose" class="close-x" aria-label="Dismiss notification">×</button>
+  </div>
+
+  <div id="dockOverlay" class="dock glass">
+    <div class="dock-bar">
+      <div class="seg" role="group" aria-label="View mode">
+        <button data-mode="showcase" aria-pressed="false">Showcase</button>
+        <button data-mode="xray" aria-pressed="true">X-Ray</button>
+        <button data-mode="thermal" aria-pressed="false">Thermal</button>
+      </div>
+
+      <button id="scanBtn" class="btn-primary">Run Diagnosis</button>
+
+      <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
+        <span>Controls</span>
+        <span id="dockChevron">▾</span>
+      </button>
+    </div>
+
+    <div class="dock-body" id="dockBody">
+      <div class="dock-row">
+        <div class="slider-wrap" title="Explode hardware stack along Y-axis">
+          <span>Explode</span>
+          <button type="button" class="exp-step" data-explode="0">0%</button>
+          <input id="explodeSlider" type="range" min="0" max="100" value="0" aria-label="Exploded view percentage">
+          <button type="button" class="exp-step" data-explode="50">50%</button>
+          <button type="button" class="exp-step" data-explode="100">100%</button>
+          <span class="mono" id="explodeVal" style="min-width:34px;text-align:right">0%</span>
+        </div>
+
+        <button id="autoRotateBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 360° turntable rotation">Turntable</button>
+        <button id="airflowBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 3D cooling airflow streamlines">Airflow</button>
+        <button id="gridBtn" class="dock-pill-btn" aria-pressed="true" title="Toggle studio reference floor grid">Grid</button>
+      </div>
+
+      <div class="dock-row">
+        <label class="ctrl-group">Theme
+          <select id="envSel" aria-label="Environment theme">
+            <option value="slate">Slate Studio</option>
+            <option value="charcoal" selected>Charcoal Lab</option>
+            <option value="cad">Muted CAD</option>
+          </select>
+        </label>
+
+        <label class="ctrl-group">Heatsink
+          <select id="finishSel" aria-label="Heatsink finish">
+            <option value="titanium">Titanium Silver</option>
+            <option value="graphite" selected>Matte Graphite</option>
+          </select>
+        </label>
+
+        <label id="simWrap" class="ctrl-group" style="display:none">Simulate
+          <select id="faultSel" aria-label="Demo mode fault simulator">
+            <option value="normal">Normal</option>
+            <option value="ai">AI Inference Load</option>
+            <option value="hot">Overheating</option>
+            <option value="fan">Fan Stall</option>
+            <option value="mem">Memory Pressure</option>
+            <option value="disk">Disk Full</option>
+          </select>
+        </label>
+
+        <div class="cam-strip">
+          <span class="dock-group-tag">Cam</span>
+          <button class="cam-btn active" data-cam="iso">Iso</button>
+          <button class="cam-btn" data-cam="top">Top</button>
+          <button class="cam-btn" data-cam="side">Side</button>
+          <button class="cam-btn" data-cam="front">Front</button>
+          <button class="cam-btn" data-cam="rear">Rear I/O</button>
+          <button class="cam-btn" data-cam="reset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p id="err" hidden>Unable to load Three.js or Chart.js from CDN. Check internet access and refresh.</p>
+</main>
+
+<aside id="sidebar">
+  <!-- Diagnosis Report (pushed to top of sidebar when Run Diagnosis completes) -->
+  <section class="card" id="rep" hidden>
+    <div class="card-header">
+      <h2>Diagnosis Report</h2>
+      <div class="pill-group">
+        <span class="badge nv">Latest Scan</span>
+        <button id="repClose" class="close-x" aria-label="Close diagnosis report">×</button>
+      </div>
+    </div>
+    <ul id="report"></ul>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Hardware Parts &amp; I/O</h2>
+      <span class="badge nv">9 Subsystems</span>
+    </div>
+    <ul id="plist"></ul>
+  </section>
+
+  <section class="card" id="inspectorCard">
+    <div class="card-header">
+      <h2>Part Inspector</h2>
+      <div class="pill-group">
+        <span class="badge" id="dLayer">Ready</span>
+        <button id="inspectCollapseBtn" class="collapse-btn" aria-expanded="true">Collapse</button>
+      </div>
+    </div>
+    <div id="inspectorBody">
+      <h3 id="dTitle">Select a Hardware Part</h3>
+      <p id="dVal">—</p>
+      <span id="dStat">Standby</span>
+      <p id="dSpec">Click any 3D component, label pin, or color-coded item above to inspect live metrics right here in the sidebar.</p>
+      <p id="dTip">Includes live diagnostics for SoC, LPDDR5 RAM, PWM Fan, NVMe SSD, Power Rails, all 4 USB 3.2 ports, Gigabit Ethernet, DisplayPort, and all 40 GPIO header pins.</p>
+      <div id="dExtra"></div>
+    </div>
+  </section>
+
+  <!-- Graph 1: Temperature & Fan Speed -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Temperature &amp; Fan Speed</h2>
+      <div class="pill-group">
+        <span class="badge" id="bTemp">--°C</span>
+        <span class="badge" id="bFan">--%</span>
+      </div>
+    </div>
+    <div class="ch"><canvas id="c1"></canvas></div>
+  </section>
+
+  <!-- Graph 2: CPU, GPU & Memory Load -->
+  <section class="card">
+    <div class="card-header">
+      <h2>CPU, GPU &amp; Memory Load</h2>
+      <div class="pill-group">
+        <span class="badge" id="bCpu">CPU --%</span>
+        <span class="badge" id="bGpu">GPU --%</span>
+      </div>
+    </div>
+    <div class="ch"><canvas id="c2"></canvas></div>
+  </section>
+
+  <!-- Graph 3: Per-Core CPU Utilization (6 Bars) -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Per-Core CPU Utilization</h2>
+      <span class="badge" id="bFreq">-- MHz</span>
+    </div>
+    <div class="ch-sm"><canvas id="c3"></canvas></div>
+  </section>
+
+  <!-- Graph 4: Power Draw & INA3221 Rails -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Power Draw &amp; INA3221 Rails</h2>
+      <span class="badge nv" id="bPwr">-- W</span>
+    </div>
+    <div class="rail-chips">
+      <div class="rail-chip"><span>VDD_IN</span><span id="rIn">-- W</span></div>
+      <div class="rail-chip"><span>CPU_GPU_CV</span><span id="rCg">-- W</span></div>
+      <div class="rail-chip"><span>VDD_SOC</span><span id="rSoc">-- W</span></div>
+    </div>
+    <div class="ch-sm"><canvas id="c4"></canvas></div>
+  </section>
+
+  <!-- Graph 5: Memory, Swap & Storage Breakdown -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Memory, Swap &amp; Storage</h2>
+      <span class="badge" id="bDiskFree">-- GB free</span>
+    </div>
+    <div class="ch-sm"><canvas id="c5"></canvas></div>
+  </section>
+
+  <!-- Graph 6: Component Health Radar -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Subsystem Health Radar</h2>
+      <span class="badge">9-Axis</span>
+    </div>
+    <div class="ch-radar"><canvas id="c6"></canvas></div>
+  </section>
+
+  <!-- Device Information & Busiest Processes -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Device Information</h2>
+      <span class="badge">L4T</span>
+    </div>
+    <dl class="kv" id="dev"></dl>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Top 5 Busiest Processes</h2>
+      <span class="badge">CPU / MEM</span>
+    </div>
+    <div class="proc-list" id="procs"></div>
+  </section>
+</aside>
+
+<!-- Floating AI Assistant Button & Draggable / Minimizable Window -->
+<button id="jaiFab" type="button" aria-label="Open AI Assistant">
+  <span class="jai-fab-dot"></span>
+  <span>AI Assistant</span>
+</button>
+
+<aside id="jaiPanel" aria-label="Jetson AI Assistant">
+  <div class="jai-header" id="jaiDragHandle" title="Drag to move window">
+    <div class="jai-title-group">
+      <span class="jai-grip">⋮⋮</span>
+      <span>Jetson AI Assistant</span>
+      <span class="jai-status-pill" id="jaiStatePill">Ready</span>
+    </div>
+    <div class="jai-win-actions">
+      <button class="jai-win-btn" id="jaiMinBtn" type="button" title="Minimize window" aria-label="Minimize AI Assistant">—</button>
+      <button class="jai-win-btn close" id="jaiCloseBtn" type="button" title="Close window" aria-label="Close AI Assistant">✕</button>
+    </div>
+  </div>
+
+  <div class="jai-controls-box">
+    <div class="jai-controls-bar">
+      <div class="jai-controls-bar-left">
+        <button class="jai-btn primary" id="jaiDiagBtn" type="button">Run Diagnosis</button>
+        <button class="jai-btn subtle" id="jaiTopicsToggle" type="button" aria-expanded="true">Topics ▾</button>
+      </div>
+      <div class="jai-controls-bar-right">
+        <button class="jai-btn subtle" id="jaiClearBtn" type="button" title="Clear chat history">Clear</button>
+      </div>
+    </div>
+
+    <div class="jai-controls" id="jaiTopicsWrap">
+      <button class="jai-btn" data-q="Check temperatures, thermal zones, and fan cooling." type="button">Thermals</button>
+      <button class="jai-btn" data-q="Analyze current CPU, GPU, and top processes." type="button">CPU / GPU</button>
+      <button class="jai-btn" data-q="What is using my RAM and swap memory?" type="button">Memory</button>
+      <button class="jai-btn" data-q="Check NVMe storage and free disk space." type="button">Storage</button>
+      <button class="jai-btn" data-q="Show power draw and INA3221 rails." type="button">Power</button>
+      <button class="jai-btn" data-q="Diagnose all 4 USB ports, connected devices, bus speeds, and USB errors." type="button">USB Ports (4×)</button>
+      <button class="jai-btn" data-q="Diagnose the Gigabit Ethernet port link speed, IP address, and packet errors." type="button">Ethernet</button>
+      <button class="jai-btn" data-q="Diagnose the DisplayPort connector, EDID monitor info, and resolution modes." type="button">DisplayPort</button>
+      <button class="jai-btn" data-q="Diagnose all 40 GPIO header pins, power rails, and active signal assignments." type="button">40-Pin GPIO</button>
+      <button class="jai-btn" data-q="Check recent system logs and failed services." type="button">Logs</button>
+      <button class="jai-btn" data-q="Show device, OS, kernel, and IP info." type="button">System Info</button>
+    </div>
+  </div>
+
+  <div class="jai-log" id="jaiLog">
+    <div class="jai-msg system">Ready. Drag header to move, — to minimize, or pick a diagnostic topic.</div>
+  </div>
+
+  <form class="jai-input-row" id="jaiForm">
+    <input id="jaiInput" type="text" placeholder="Ask about USB, Ethernet, DisplayPort, GPIO, temps..." autocomplete="off" />
+    <button class="jai-btn primary" id="jaiSendBtn" type="submit">Send</button>
+  </form>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (typeof THREE === "undefined" || typeof Chart === "undefined" || !THREE.OrbitControls) {
+    document.getElementById("err").hidden = false;
+    return;
+  }
+
+  const $ = s => document.querySelector(s);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const has = v => v !== null && v !== undefined && !Number.isNaN(v);
+  const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ESC_MAP[c]);
+  const f0 = v => has(v) ? Math.round(v) : "n/a";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ==========================================================================
+     1. TELEMETRY STATE, FLASK API CONTRACT & DEMO FALLBACK SIMULATOR
+     ========================================================================== */
+  const DEFAULT_GPIO_40 = [
+    [1,"3.3V Power","pwr3v3","-"], [2,"5.0V Power","pwr5v","-"],
+    [3,"I2C1_SDA","i2c","PDD.00"], [4,"5.0V Power","pwr5v","-"],
+    [5,"I2C1_SCL","i2c","PCC.07"], [6,"Ground (GND)","gnd","-"],
+    [7,"GPIO09 / AUD_MCLK","gpio","PAC.06"], [8,"UART1_TXD","uart","PR.02"],
+    [9,"Ground (GND)","gnd","-"], [10,"UART1_RXD","uart","PR.03"],
+    [11,"UART1_RTS","uart","PR.04"], [12,"I2S0_SCLK","i2s","PH.07"],
+    [13,"SPI1_SCK","spi","PZ.03"], [14,"Ground (GND)","gnd","-"],
+    [15,"GPIO12 / PWM","pwm","PN.01"], [16,"SPI1_CS1","spi","PZ.07"],
+    [17,"3.3V Power","pwr3v3","-"], [18,"SPI1_CS0","spi","PZ.06"],
+    [19,"SPI0_MOSI","spi","PZ.05"], [20,"Ground (GND)","gnd","-"],
+    [21,"SPI0_MISO","spi","PZ.04"], [22,"SPI1_MISO","spi","PZ.04"],
+    [23,"SPI0_SCK","spi","PZ.03"], [24,"SPI0_CS0","spi","PZ.06"],
+    [25,"Ground (GND)","gnd","-"], [26,"SPI0_CS1","spi","PZ.07"],
+    [27,"I2C0_SDA","i2c","PEE.01"], [28,"I2C0_SCL","i2c","PEE.00"],
+    [29,"GPIO01 / CAM_CLK","gpio","PQ.05"], [30,"Ground (GND)","gnd","-"],
+    [31,"GPIO11 / CLK","gpio","PQ.06"], [32,"GPIO07 / PWM0","pwm","PG.06"],
+    [33,"GPIO13 / PWM1","pwm","PH.00"], [34,"Ground (GND)","gnd","-"],
+    [35,"I2S0_FS","i2s","PI.02"], [36,"UART1_CTS","uart","PR.05"],
+    [37,"SPI1_MOSI","spi","PZ.05"], [38,"I2S0_DIN","i2s","PI.01"],
+    [39,"Ground (GND)","gnd","-"], [40,"I2S0_DOUT","i2s","PI.00"]
+  ].map(([pin, name, kind, tegra]) => ({
+    pin,
+    name,
+    kind,
+    tegra,
+    state: kind === "pwr3v3" ? "3.3V Rail" : kind === "pwr5v" ? "5.0V Rail" : kind === "gnd" ? "Ground (0V)" : "Ready (Unclaimed)",
+    mode: kind === "pwr3v3" || kind === "pwr5v" ? "PWR" : kind === "gnd" ? "GND" : "FREE",
+    status: "ok"
+  }));
+
+  const S = {
+    cpu: 18,
+    cores: [24, 16, 21, 14, 19, 15],
+    freq: 1510,
+    gpu: 15,
+    mem: 42,
+    mem_total_mb: 7620,
+    swap: 4,
+    disk: 54,
+    disk_free_gb: 112.4,
+    tcpu: 44.5,
+    tgpu: 42.1,
+    tmax: 45.4,
+    temps: { "cpu-thermal": 44.5, "gpu-thermal": 42.1, "tj-thermal": 45.4 },
+    pwm: 28,
+    rpm: 2150,
+    pwr: 8.6,
+    rails: { VDD_IN: 8.6, VDD_CPU_GPU_CV: 3.1, VDD_SOC: 2.1 },
+    usb: {
+      status: "ok",
+      connected_count: 2,
+      ports: [
+        { port: 1, label: "USB-A #1 (Top-Left)", connected: true, device: "Logitech USB Receiver", speed: "480 Mbps (USB 2.0)", status: "ok" },
+        { port: 2, label: "USB-A #2 (Bottom-Left)", connected: true, device: "Intel RealSense D435i", speed: "5000 Mbps (USB 3.2)", status: "ok" },
+        { port: 3, label: "USB-A #3 (Top-Right)", connected: false, device: "Empty (Ready)", speed: "Ready", status: "ok" },
+        { port: 4, label: "USB-A #4 (Bottom-Right)", connected: false, device: "Empty (Ready)", speed: "Ready", status: "ok" }
+      ],
+      errors: []
+    },
+    eth: {
+      status: "ok",
+      iface: "eth0",
+      link_up: true,
+      speed: 1000,
+      duplex: "full",
+      ip: "192.168.1.42",
+      mac: "48:b0:2d:8e:14:9a",
+      rx_errors: 0,
+      tx_errors: 0,
+      rx_dropped: 0,
+      tx_dropped: 0,
+      summary: "Link Up · 1000 Mbps (full)"
+    },
+    dp: {
+      status: "ok",
+      connector: "DP-1",
+      connected: true,
+      enabled: true,
+      monitor: "DELL U2723QE",
+      resolution: "2560x1440",
+      modes: ["2560x1440", "1920x1080", "1280x720"],
+      errors: [],
+      summary: "Connected · DELL U2723QE (2560x1440)"
+    },
+    gpio: {
+      status: "ok",
+      total_pins: 40,
+      signal_pins: 28,
+      power_pins: 12,
+      active_count: 0,
+      summary: "40 Pins Verified · 0/28 signals active",
+      pins: DEFAULT_GPIO_40
+    },
+    uptime: 16420,
+    procs: [
+      { name: "trtexec", cpu: 14.2, mem: 12.8 },
+      { name: "python3 (app.py)", cpu: 4.8, mem: 3.4 },
+      { name: "nvargus-daemon", cpu: 2.3, mem: 2.9 },
+      { name: "containerd", cpu: 1.4, mem: 2.1 },
+      { name: "systemd-journald", cpu: 0.6, mem: 0.8 }
+    ],
+    info: {
+      model: "NVIDIA Orin Nano Developer Kit",
+      l4t: "R36 (release) REVISION: 4.0",
+      os: "Ubuntu 22.04.5 LTS",
+      kernel: "5.15.148-tegra",
+      host: "jetson-orin-nano",
+      ip: "192.168.1.42"
+    }
+  };
+
+  let modeSource = "connecting";
+  let gotData = false;
+  let simFault = "normal";
+  let lastLiveProbe = 0;
+
+  const SIM_PROFILES = {
+    normal: { cpu: 18, gpu: 15, mem: 42, disk: 54, tcpu: 44, tgpu: 42, pwm: 28, rpm: 2150, pwr: 8.6 },
+    ai:     { cpu: 66, gpu: 93, mem: 74, disk: 56, tcpu: 67, tgpu: 73, pwm: 76, rpm: 4650, pwr: 19.6 },
+    hot:    { cpu: 96, gpu: 98, mem: 79, disk: 58, tcpu: 90, tgpu: 93, pwm: 100, rpm: 5900, pwr: 26.2 },
+    fan:    { cpu: 36, gpu: 28, mem: 46, disk: 54, tcpu: 85, tgpu: 87, pwm: 100, rpm: 0,    pwr: 13.4 },
+    mem:    { cpu: 58, gpu: 44, mem: 96, disk: 58, tcpu: 61, tgpu: 58, pwm: 54, rpm: 3350, pwr: 14.8 },
+    disk:   { cpu: 25, gpu: 12, mem: 48, disk: 96, tcpu: 47, tgpu: 44, pwm: 30, rpm: 2250, pwr: 9.1 }
+  };
+
+  function stepDemoTelemetry() {
+    const t = SIM_PROFILES[simFault] || SIM_PROFILES.normal;
+    S.cpu = clamp(lerp(S.cpu, t.cpu, 0.25) + (Math.random() - 0.5) * 4, 2, 100);
+    S.gpu = clamp(lerp(S.gpu, t.gpu, 0.25) + (Math.random() - 0.5) * 5, 0, 100);
+    S.mem = clamp(lerp(S.mem, t.mem, 0.22) + (Math.random() - 0.5) * 1.4, 12, 99);
+    S.disk = clamp(lerp(S.disk, t.disk, 0.25) + (Math.random() - 0.5) * 0.3, 10, 99);
+    S.disk_free_gb = Number(((100 - S.disk) * 2.4).toFixed(1));
+    S.tcpu = Number(clamp(lerp(S.tcpu, t.tcpu, 0.22) + (Math.random() - 0.5) * 1.2, 28, 102).toFixed(1));
+    S.tgpu = Number(clamp(lerp(S.tgpu, t.tgpu, 0.22) + (Math.random() - 0.5) * 1.2, 28, 104).toFixed(1));
+    S.tmax = Number((Math.max(S.tcpu, S.tgpu) + 1.3).toFixed(1));
+    S.pwm = Math.round(clamp(lerp(S.pwm, t.pwm, 0.25) + (Math.random() - 0.5) * 2, 0, 100));
+    S.rpm = simFault === "fan" ? 0 : Math.round(clamp(lerp(S.rpm, t.rpm, 0.25) + (Math.random() - 0.5) * 65, 0, 6500));
+    S.pwr = Number(clamp(lerp(S.pwr, t.pwr, 0.24) + (Math.random() - 0.5) * 0.6, 4.5, 32).toFixed(2));
+    S.freq = Math.round(clamp(729 + (S.cpu / 100) * 781, 729, 1510));
+    S.swap = Math.round(S.mem > 82 ? clamp((S.mem - 76) * 3.2, 4, 94) : 4 + Math.random() * 2);
+    S.uptime += 1;
+
+    S.cores = S.cores.map((c, idx) => {
+      const bias = ((idx % 3) - 1) * 8;
+      return Math.round(clamp(lerp(c, S.cpu + bias, 0.35) + (Math.random() - 0.5) * 11, 1, 100));
+    });
+
+    const cg = Number((S.pwr * (0.28 + (S.gpu / 100) * 0.24)).toFixed(2));
+    const socR = Number((S.pwr * 0.22).toFixed(2));
+    S.rails = { VDD_IN: S.pwr, VDD_CPU_GPU_CV: cg, VDD_SOC: socR };
+
+    S.procs = [
+      { name: simFault === "ai" || simFault === "hot" ? "tensorrt-llm" : "trtexec", cpu: Number((S.cpu * 0.54).toFixed(1)), mem: Number((S.mem * 0.42).toFixed(1)) },
+      { name: simFault === "mem" ? "ros2-slam-node" : "deepstream-app", cpu: Number((S.cpu * 0.24).toFixed(1)), mem: Number((S.mem * 0.31).toFixed(1)) },
+      { name: "nvargus-daemon", cpu: Number((2.2 + Math.random() * 1.4).toFixed(1)), mem: 4.2 },
+      { name: "python3 (app.py)", cpu: Number((1.7 + Math.random() * 0.8).toFixed(1)), mem: 2.8 },
+      { name: "dockerd", cpu: Number((0.9 + Math.random() * 0.5).toFixed(1)), mem: 2.1 }
+    ];
+  }
+
+  const KEYS = ["soc", "ram", "fan", "ssd", "psu", "usb", "eth", "dp", "gpio"];
+  const META = {
+    soc: {
+      name: "Orin SoC (CPU + GPU)",
+      shortName: "Orin SoC",
+      layer: "Layer 2 · SO-DIMM",
+      swatch: "#76b900",
+      spec: "6-Core ARM Cortex-A78AE · 1024-Core Ampere GPU · Machined-Silver Spreader",
+      tip: [
+        "All 6 CPU cores and Ampere GPU are operating within safe thermal and load limits.",
+        "Elevated temperature or heavy compute saturation. Ensure unobstructed heatsink airflow.",
+        "Critical thermal or load threshold exceeded. Reduce AI batch size and verify active cooling."
+      ]
+    },
+    ram: {
+      name: "LPDDR5 Unified Memory",
+      shortName: "LPDDR5 RAM",
+      layer: "Layer 2 · 4× BGA",
+      swatch: "#22d3ee",
+      spec: "8GB 128-bit LPDDR5 · 68 GB/s Shared CPU/GPU Pool · Cyan-Trimmed Packages",
+      tip: [
+        "Unified memory headroom is healthy with minimal swap activity.",
+        "Memory utilization above 80%. Close unused containers or trim TensorRT workspace.",
+        "Unified memory nearly exhausted. High OOM risk—free memory immediately."
+      ]
+    },
+    fan: {
+      name: "Axial PWM Cooling Fan",
+      shortName: "PWM Fan",
+      layer: "Layer 4 · Top Shroud",
+      swatch: "#e4eaf0",
+      spec: "5V 4-Pin PWM Axial Fan · 9 High-Contrast Silver Blades · NVIDIA-Green Hub",
+      tip: [
+        "Impeller speed and PWM duty cycle are tracking the thermal curve smoothly.",
+        "Fan running near 100% duty cycle. Check intake clearance and heatsink dust buildup.",
+        "Fan stall detected while board is hot! Inspect the 4-pin PWM cable and rotor clearance."
+      ]
+    },
+    ssd: {
+      name: "NVMe M.2 2280 SSD",
+      shortName: "NVMe SSD",
+      layer: "Layer 1 · M.2 Key-M",
+      swatch: "#2563eb",
+      spec: "PCIe Gen3 ×4 NVMe Storage · Royal Cobalt-Blue PCB · Gold M-Key Contacts",
+      tip: [
+        "Ample free NVMe storage available for datasets, weights, and container images.",
+        "Storage usage above 80%. Prune unused Docker layers and old system logs.",
+        "NVMe storage critically full. Delete or archive files immediately to avoid write stalls."
+      ]
+    },
+    psu: {
+      name: "Power Input & INA3221 VRM",
+      shortName: "Power & VRM",
+      layer: "Layer 1 · DC Stage",
+      swatch: "#e07a22",
+      spec: "9–19V DC Barrel Jack · Copper Toroid Inductors · INA3221 3-Rail Monitor",
+      tip: [
+        "VDD_IN and regulated rails are stable within the nominal carrier power envelope.",
+        "Elevated power draw. Confirm 19V adapter rating and attached USB peripheral load.",
+        "Power draw nearing carrier limit. Disconnect bus-powered devices or drop power mode."
+      ]
+    },
+    usb: {
+      name: "4× USB 3.2 Type-A Ports",
+      shortName: "4× USB Ports",
+      layer: "Layer 1 · Rear I/O",
+      swatch: "#0284c7",
+      spec: "2× Dual-Stack USB 3.2 Gen2 Type-A Cages (Ports #1–#4) · 10 Gbps Aggregate",
+      tip: [
+        "All 4 USB 3.2 Type-A ports are enumerated cleanly with zero bus or over-current faults.",
+        "A USB device is unauthorized or experienced a bus reset. Check cable seating and power draw.",
+        "USB over-current or hub enumeration fault detected! Disconnect high-draw peripherals."
+      ]
+    },
+    eth: {
+      name: "Gigabit Ethernet (RJ45)",
+      shortName: "Ethernet",
+      layer: "Layer 1 · Rear I/O",
+      swatch: "#10b981",
+      spec: "10/100/1000BASE-T RJ45 MagJack · Realtek RTL8111H GbE Controller",
+      tip: [
+        "Ethernet controller is healthy with zero RX/TX framing or link errors.",
+        "Ethernet running at sub-gigabit speed or reporting packet errors. Check Cat5e/Cat6 cable.",
+        "Ethernet controller missing or experiencing severe link faults."
+      ]
+    },
+    dp: {
+      name: "DisplayPort Output (DP)",
+      shortName: "DisplayPort",
+      layer: "Layer 1 · Rear I/O",
+      swatch: "#8b5cf6",
+      spec: "Full-Size DisplayPort 1.2 (DP++) · Up to 4K @ 60Hz · EDID Hot-Plug Detect",
+      tip: [
+        "DisplayPort output and EDID hot-plug detection are operating normally.",
+        "DisplayPort cable detected without valid EDID modes. Reseat cable or check active adapter.",
+        "DisplayPort link training or nvdisplay fault detected in kernel log."
+      ]
+    },
+    gpio: {
+      name: "40-Pin GPIO Header (J12)",
+      shortName: "40-Pin GPIO",
+      layer: "Layer 1 · Expansion",
+      swatch: "#facc15",
+      spec: "2×20 2.54mm Header · 28× 3.3V Signals (I2C, SPI, UART, I2S, PWM) · 12× Power/GND",
+      tip: [
+        "All 40 pins (28 signal lines + 3.3V/5V/GND rails) verified with zero pinmux conflicts.",
+        "One or more GPIO lines report an unusual state. Verify 3.3V logic compatibility.",
+        "GPIO pin conflict or short detected on the 40-pin expansion header."
+      ]
+    }
+  };
+  const STAT_LABEL = ["Healthy", "Warning", "Critical"];
+
+  function statusStrToLvl(st) {
+    if (st === "crit" || st === "critical" || st === "error") return 2;
+    if (st === "warn" || st === "warning") return 1;
+    return 0;
+  }
+
+  function lvl(p) {
+    const lv = (v, a, b) => !has(v) ? 0 : v >= b ? 2 : v >= a ? 1 : 0;
+    if (p === "soc") return Math.max(lv(S.tmax, 70, 85), lv(S.cpu, 85, 95));
+    if (p === "ram") return lv(S.mem, 80, 92);
+    if (p === "ssd") return lv(S.disk, 80, 92);
+    if (p === "psu") return lv(S.pwr, 20, 26);
+    if (p === "usb") return statusStrToLvl((S.usb || {}).status);
+    if (p === "eth") return statusStrToLvl((S.eth || {}).status);
+    if (p === "dp")  return statusStrToLvl((S.dp  || {}).status);
+    if (p === "gpio") return statusStrToLvl((S.gpio || {}).status);
+    const stalled = (has(S.rpm) && S.rpm < 200 && S.pwm > 25) || (has(S.pwm) && S.pwm < 8 && S.tmax > 65);
+    return stalled ? 2 : (has(S.pwm) && S.pwm >= 95 ? 1 : 0);
+  }
+
+  const heatNorm = p => clamp({
+    soc: ((S.tmax || 30) - 30) / 65,
+    ram: S.mem / 100,
+    fan: (S.pwm || 0) / 100,
+    ssd: S.disk / 100,
+    psu: (S.pwr || 0) / 28,
+    usb: ((S.usb || {}).connected_count || 0) / 4,
+    eth: (S.eth || {}).link_up ? 0.45 : 0.1,
+    dp:  (S.dp  || {}).connected ? 0.5 : 0.1,
+    gpio: ((S.gpio || {}).active_count || 0) / 28
+  }[p], 0, 1);
+
+  const fullVal = p => ({
+    soc: `${f0(S.tmax)} °C · ${f0(S.cpu)}% CPU · ${f0(S.gpu)}% GPU`,
+    ram: `${f0(S.mem)}% of ${(S.mem_total_mb / 1024).toFixed(1)} GB`,
+    fan: has(S.rpm) ? `${f0(S.rpm)} RPM (${f0(S.pwm)}% PWM)` : `${f0(S.pwm)}% PWM`,
+    ssd: `${f0(S.disk)}% used · ${S.disk_free_gb} GB free`,
+    psu: has(S.pwr) ? `${S.pwr.toFixed(1)} W (VDD_IN)` : "n/a",
+    usb: `${(S.usb || {}).connected_count ?? 0} / 4 Ports Connected`,
+    eth: (S.eth || {}).summary || "n/a",
+    dp:  (S.dp  || {}).summary || "n/a",
+    gpio: (S.gpio || {}).summary || "40 Pins Verified"
+  })[p];
+
+  const shortVal = p => ({
+    soc: `${f0(S.tmax)}°C`,
+    ram: `${f0(S.mem)}%`,
+    fan: has(S.rpm) ? `${f0(S.rpm)} rpm` : `${f0(S.pwm)}%`,
+    ssd: `${f0(S.disk)}%`,
+    psu: has(S.pwr) ? `${S.pwr.toFixed(1)}W` : "n/a",
+    usb: `${(S.usb || {}).connected_count ?? 0}/4 active`,
+    eth: (S.eth || {}).link_up ? `${(S.eth || {}).speed || 1000}M` : "Down",
+    dp:  (S.dp  || {}).connected ? ((S.dp || {}).resolution || "On") : "None",
+    gpio: `${(S.gpio || {}).active_count ?? 0}/28 sig`
+  })[p];
+
+  /* ==========================================================================
+     2. THREE.JS SCENE, BALANCED STUDIO LIGHTING & CRISP EDGE OUTLINES
+     ========================================================================== */
+  const stage = $("#stage");
+  const cv = $("#cv");
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.82;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 260);
+  const CAM_PRESETS = {
+    iso:   { pos: new THREE.Vector3(24.5, 19.5, 27.5), tgt: new THREE.Vector3(0, 2.2, 0) },
+    top:   { pos: new THREE.Vector3(0.01, 35.0, 0.01), tgt: new THREE.Vector3(0, 1.5, 0) },
+    side:  { pos: new THREE.Vector3(31.0, 8.5, 0.01),  tgt: new THREE.Vector3(0, 2.2, 0) },
+    front: { pos: new THREE.Vector3(0.01, 8.5, 29.5),  tgt: new THREE.Vector3(0, 2.0, 1.5) },
+    rear:  { pos: new THREE.Vector3(0.01, 9.5, -30.5), tgt: new THREE.Vector3(0, 1.8, -2.0) },
+    reset: { pos: new THREE.Vector3(24.5, 19.5, 27.5), tgt: new THREE.Vector3(0, 2.2, 0) }
+  };
+  camera.position.copy(CAM_PRESETS.iso.pos);
+
+  const controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.minDistance = 9;
+  controls.maxDistance = 75;
+  controls.maxPolarAngle = Math.PI * 0.56;
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 1.6;
+  controls.target.copy(CAM_PRESETS.iso.tgt);
+
+  function buildStudioEnv() {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const es = new THREE.Scene();
+    es.background = new THREE.Color(0x9aa7b5);
+    const panel = (w, h, col, pos, rot) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+      );
+      m.position.copy(pos);
+      m.rotation.set(rot.x, rot.y, rot.z);
+      es.add(m);
+    };
+    panel(48, 48, new THREE.Color(0xffffff).multiplyScalar(1.35), new THREE.Vector3(0, 24, 0), new THREE.Euler(Math.PI / 2, 0, 0));
+    panel(34, 16, new THREE.Color(0xf4f7fb).multiplyScalar(1.05), new THREE.Vector3(26, 10, 14), new THREE.Euler(0, -Math.PI / 2.3, 0));
+    panel(34, 16, new THREE.Color(0xe2e8f0).multiplyScalar(0.95), new THREE.Vector3(-26, 9, -12), new THREE.Euler(0, Math.PI / 2.3, 0));
+    panel(28, 12, new THREE.Color(0xffffff).multiplyScalar(1.0), new THREE.Vector3(0, 7, 28), new THREE.Euler(0, Math.PI, 0));
+    const rt = pmrem.fromScene(es, 0.04);
+    pmrem.dispose();
+    return rt.texture;
+  }
+  scene.environment = buildStudioEnv();
+
+  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x7b8a99, 0.36);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.76);
+  keyLight.position.set(16, 30, 18);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.camera.near = 5;
+  keyLight.shadow.camera.far = 75;
+  const sd = 20;
+  keyLight.shadow.camera.left = -sd;
+  keyLight.shadow.camera.right = sd;
+  keyLight.shadow.camera.top = sd;
+  keyLight.shadow.camera.bottom = -sd;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.22);
+  rimLight.position.set(-18, 14, -20);
+  scene.add(rimLight);
+
+  const shadowFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 120),
+    new THREE.ShadowMaterial({ opacity: 0.32 })
+  );
+  shadowFloor.rotation.x = -Math.PI / 2;
+  shadowFloor.position.y = -0.02;
+  shadowFloor.receiveShadow = true;
+  scene.add(shadowFloor);
+
+  let floorGrid = null;
+  let showGrid = true;
+  function setFloorGrid(majorHex, minorHex, opacity) {
+    if (floorGrid) scene.remove(floorGrid);
+    floorGrid = new THREE.GridHelper(66, 33, majorHex, minorHex);
+    floorGrid.position.y = -0.01;
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = opacity;
+    floorGrid.visible = showGrid;
+    scene.add(floorGrid);
+  }
+  setFloorGrid(0x526378, 0x3b4757, 0.42);
+
+  /* ==========================================================================
+     3. PROCEDURAL HIGH-CONTRAST CANVAS TEXTURES
+     ========================================================================== */
+  function makeCarrierPCBTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0b2d22";
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.strokeStyle = "#2d7950";
+    ctx.lineWidth = 2;
+    for (let i = 24; i < 488; i += 16) {
+      ctx.beginPath();
+      ctx.moveTo(18, i);
+      ctx.lineTo(150, i);
+      ctx.lineTo(182, i + 18);
+      ctx.lineTo(356, i + 18);
+      ctx.lineTo(388, i - 8);
+      ctx.lineTo(494, i - 8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#d4a63a";
+    for (let x = 36; x < 480; x += 36) {
+      for (let y = 36; y < 480; y += 36) {
+        if ((x + y) % 72 === 0) {
+          ctx.beginPath();
+          ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, 492, 492);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "bold 17px monospace";
+    ctx.fillText("JETSON ORIN NANO CARRIER PCB", 24, 482);
+    ctx.font = "13px monospace";
+    ctx.fillText("J12 40-PIN GPIO", 28, 444);
+    ctx.fillText("M.2 KEY-M NVME", 322, 438);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeModulePCBTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#16365a";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = "#4d9cf0";
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 2;
+    for (let i = 20; i < 492; i += 14) {
+      ctx.beginPath();
+      ctx.moveTo(16, i);
+      ctx.lineTo(256, i);
+      ctx.lineTo(280, i + 14);
+      ctx.lineTo(496, i + 14);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, 492, 492);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText("ORIN NANO SO-DIMM 260-PIN", 24, 480);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeSSDTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 160;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = "#bfdbfe";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, 500, 148);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px monospace";
+    ctx.fillText("NVMe M.2 2280 · PCIe Gen3 x4", 24, 30);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeRAMChipTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 192;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#181e26";
+    ctx.fillRect(0, 0, 256, 192);
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 182);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 26px monospace";
+    ctx.fillText("LPDDR5", 26, 72);
+    ctx.font = "bold 16px monospace";
+    ctx.fillStyle = "#67e8f9";
+    ctx.fillText("128-BIT · 68GB/s", 26, 114);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px monospace";
+    ctx.fillText("UNIFIED MEM", 26, 148);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  /* ==========================================================================
+     4. HIGH-CONTRAST 3D HARDWARE STACK WITH INTERACTIVE I/O & GPIO
+     ========================================================================== */
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const parts = {};
+  const pickables = [];
+  const layers = [];
+
+  function regLayer(group, baseY, explodeOffset) {
+    group.position.y = baseY;
+    root.add(group);
+    layers.push({ group, baseY, explodeOffset });
+    return group;
+  }
+
+  function regPart(key, obj, calloutLocal) {
+    parts[key] = {
+      obj,
+      calloutLocal: calloutLocal || new THREE.Vector3(0, 0.45, 0),
+      flash: 0,
+      hit: false
+    };
+    obj.traverse(m => {
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.userData.p = key;
+        m.userData.base = m.material.color.getHex();
+        pickables.push(m);
+      }
+    });
+  }
+
+  function box(w, h, d, mat, x, y, z, edgeHex) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (edgeHex !== undefined && edgeHex !== null) {
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo),
+        new THREE.LineBasicMaterial({ color: edgeHex, transparent: true, opacity: 0.45 })
+      );
+      m.add(edges);
+    }
+    return m;
+  }
+
+  const alumMat = new THREE.MeshPhysicalMaterial({ color: 0xb4c0cd, metalness: 0.38, roughness: 0.38, clearcoat: 0.15, envMapIntensity: 0.15 });
+  const silverMat = new THREE.MeshPhysicalMaterial({ color: 0xa4b2c2, metalness: 0.38, roughness: 0.36, clearcoat: 0.15, envMapIntensity: 0.15 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.90, roughness: 0.22 });
+  const gold24Mat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, metalness: 0.92, roughness: 0.20 });
+  const copperMat = new THREE.MeshPhysicalMaterial({ color: 0xe07a22, metalness: 0.88, roughness: 0.24, clearcoat: 0.2 });
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.52, metalness: 0.18 });
+  const usbBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.30, metalness: 0.10 });
+  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.42, metalness: 0.05 });
+
+  /* --- LAYER 1A: Carrier Board PCB + Interactive I/O & GPIO --- */
+  const layerCarrier = regLayer(new THREE.Group(), 0.25, 0.0);
+
+  const carrierPCB = box(20.0, 0.44, 15.8, new THREE.MeshStandardMaterial({
+    map: makeCarrierPCBTexture(),
+    roughness: 0.55,
+    metalness: 0
+  }), 0, 0, 0, 0x0e1f1c);
+  carrierPCB.receiveShadow = true;
+  carrierPCB.castShadow = true;
+  layerCarrier.add(carrierPCB);
+
+  [[-9.2, -7.1], [9.2, -7.1], [-9.2, 7.1], [9.2, 7.1]].forEach(([x, z]) => {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.74, 16), gold24Mat);
+    st.position.set(x, 0.18, z);
+    st.castShadow = true;
+    layerCarrier.add(st);
+  });
+
+  // 40-Pin GPIO Expansion Header (J12) — Interactive Part ("gpio")
+  const gpioGroup = new THREE.Group();
+  gpioGroup.position.set(-3.6, 0.22, 6.95);
+  gpioGroup.add(box(10.6, 0.46, 1.12, darkMat, 0, 0.22, 0, 0x475569));
+  gpioGroup.add(box(2.1, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0xef4444 }), -4.1, 0.47, -0.47));
+  gpioGroup.add(box(2.4, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0x22c55e }), -1.6, 0.47, -0.47));
+  gpioGroup.add(box(2.4, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), 1.2, 0.47, -0.47));
+  gpioGroup.add(box(2.4, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0xfacc15 }), 3.8, 0.47, -0.47));
+  for (let i = 0; i < 20; i++) {
+    const px = -4.9 + i * 0.515;
+    gpioGroup.add(box(0.12, 0.68, 0.12, goldMat, px, 0.58, -0.23));
+    gpioGroup.add(box(0.12, 0.68, 0.12, goldMat, px, 0.58, 0.23));
+  }
+  layerCarrier.add(gpioGroup);
+  regPart("gpio", gpioGroup, new THREE.Vector3(0, 0.9, 0.4));
+
+  // Gigabit Ethernet RJ45 Jack — Interactive Part ("eth")
+  const ethGroup = new THREE.Group();
+  ethGroup.position.set(-6.6, 0.22, -6.2);
+  ethGroup.add(box(3.2, 2.35, 3.4, alumMat, 0, 1.16, 0, 0x64748b));
+  ethGroup.add(box(2.3, 1.4, 0.3, darkMat, 0, 1.10, -1.65));
+  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0x22c55e }), -0.9, 1.96, -1.66));
+  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0xf59e0b }), 0.9, 1.96, -1.66));
+  layerCarrier.add(ethGroup);
+  regPart("eth", ethGroup, new THREE.Vector3(0, 2.2, -1.2));
+
+  // 4× USB 3.2 Type-A Ports (Two Dual-Stack Cages) — Interactive Part ("usb")
+  const usbGroup = new THREE.Group();
+  usbGroup.position.set(-0.6, 0.22, -6.35);
+  [-1.8, 1.8].forEach(x => {
+    usbGroup.add(box(2.75, 2.15, 3.15, alumMat, x, 1.06, 0, 0x64748b));
+    usbGroup.add(box(2.1, 0.52, 0.3, darkMat, x, 0.63, -1.51));
+    usbGroup.add(box(2.1, 0.52, 0.3, darkMat, x, 1.43, -1.51));
+    usbGroup.add(box(1.9, 0.19, 0.38, usbBlueMat, x, 0.70, -1.53));
+    usbGroup.add(box(1.9, 0.19, 0.38, usbBlueMat, x, 1.50, -1.53));
+  });
+  layerCarrier.add(usbGroup);
+  regPart("usb", usbGroup, new THREE.Vector3(0, 2.1, -1.2));
+
+  // Full-Size DisplayPort Output (DP) — Interactive Part ("dp")
+  const dpGroup = new THREE.Group();
+  dpGroup.position.set(4.7, 0.22, -6.55);
+  dpGroup.add(box(2.65, 1.15, 2.6, alumMat, 0, 0.56, 0, 0x64748b));
+  dpGroup.add(box(2.1, 0.56, 0.3, darkMat, 0, 0.56, -1.28));
+  layerCarrier.add(dpGroup);
+  regPart("dp", dpGroup, new THREE.Vector3(0, 1.25, -1.0));
+
+  // USB-C Debug Port & CSI Camera Headers
+  layerCarrier.add(box(1.65, 0.72, 1.85, alumMat, 7.6, 0.58, -6.95, 0x64748b));
+  layerCarrier.add(box(1.15, 0.34, 0.26, darkMat, 7.6, 0.58, -7.84));
+
+  [-1.2, 2.2].forEach(z => {
+    layerCarrier.add(box(1.1, 0.68, 2.65, ivoryMat, 9.25, 0.56, z, 0x94a3b8));
+    layerCarrier.add(box(0.32, 0.78, 2.45, darkMat, 9.56, 0.64, z));
+  });
+
+  const statusLedMat = new THREE.MeshBasicMaterial({ color: 0x76b900 });
+  const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), statusLedMat);
+  statusLed.position.set(-9.1, 0.64, 6.95);
+  layerCarrier.add(statusLed);
+
+  // Power Input & INA3221 VRM — Interactive Part ("psu")
+  const psuGroup = new THREE.Group();
+  psuGroup.position.set(-8.55, 0.22, 1.2);
+  psuGroup.add(box(2.85, 2.05, 2.45, darkMat, 0, 1.02, 0, 0xf59e0b));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.45, 24), amberMat);
+  collar.rotation.z = Math.PI / 2;
+  collar.position.set(-1.35, 1.02, 0);
+  const dcSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.95, 24), silverMat);
+  dcSleeve.rotation.z = Math.PI / 2;
+  dcSleeve.position.set(-0.08, 1.02, 0);
+  const dcPin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.08, 16), goldMat);
+  dcPin.rotation.z = Math.PI / 2;
+  dcPin.position.set(-0.08, 1.02, 0);
+  [-2.55, -4.1].forEach(z => {
+    const toroid = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.28, 16, 32), copperMat);
+    toroid.rotation.x = Math.PI / 2;
+    toroid.position.set(0.42, 0.44, z);
+    psuGroup.add(toroid);
+  });
+  psuGroup.add(box(0.42, 0.18, 6.8, amberMat, 1.55, 0.12, -1.1, 0x92400e));
+  [-1.35, 2.15].forEach(z => {
+    const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.88, 20), copperMat);
+    capBody.position.set(0.85, 0.44, z);
+    const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.14, 20), silverMat);
+    capTop.position.set(0.85, 0.89, z);
+    psuGroup.add(capBody, capTop);
+  });
+  psuGroup.add(collar, dcSleeve, dcPin);
+  layerCarrier.add(psuGroup);
+  regPart("psu", psuGroup, new THREE.Vector3(-0.6, 1.45, 0.4));
+
+  /* --- LAYER 1B: NVMe M.2 2280 SSD --- */
+  const layerSSD = regLayer(new THREE.Group(), 0.56, 2.0);
+  const ssdGroup = new THREE.Group();
+  ssdGroup.position.set(3.4, 0.14, 5.25);
+  ssdGroup.add(box(0.95, 0.56, 2.6, darkMat, -4.15, 0.18, 0, 0x64748b));
+  ssdGroup.add(box(8.1, 0.18, 2.28, new THREE.MeshStandardMaterial({
+    map: makeSSDTexture(),
+    roughness: 0.36,
+    metalness: 0.12
+  }), 0.15, 0.18, 0, 0x93c5fd));
+  ssdGroup.add(box(0.50, 0.20, 2.08, goldMat, -3.72, 0.18, 0));
+  const ssdChipMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.45 });
+  ssdGroup.add(box(1.35, 0.20, 1.35, ssdChipMat, -2.05, 0.35, 0, 0x475569));
+  ssdGroup.add(box(1.9, 0.20, 1.55, ssdChipMat, 0.15, 0.35, 0, 0x475569));
+  ssdGroup.add(box(1.9, 0.20, 1.55, ssdChipMat, 2.4, 0.35, 0, 0x475569));
+  const ssdScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.28, 16), gold24Mat);
+  ssdScrew.position.set(4.1, 0.28, 0);
+  ssdGroup.add(ssdScrew);
+  layerSSD.add(ssdGroup);
+  regPart("ssd", ssdGroup, new THREE.Vector3(1.6, 0.65, 0));
+
+  /* --- LAYER 2: Orin Nano SO-DIMM Module --- */
+  const layerModule = regLayer(new THREE.Group(), 1.32, 4.35);
+
+  const modPCB = box(13.9, 0.28, 8.9, new THREE.MeshStandardMaterial({
+    map: makeModulePCBTexture(),
+    roughness: 0.46,
+    metalness: 0
+  }), 0, 0, -1.1, 0x93c5fd);
+  modPCB.castShadow = true;
+  modPCB.receiveShadow = true;
+  layerModule.add(modPCB);
+
+  for (let i = 0; i < 34; i++) {
+    layerModule.add(box(0.25, 0.30, 0.68, gold24Mat, -6.2 + i * 0.375, 0.01, 3.28));
+  }
+  [-7.12, 7.12].forEach(x => {
+    layerModule.add(box(0.36, 0.56, 2.65, alumMat, x, 0.15, -1.1, 0x475569));
+  });
+
+  const socGroup = new THREE.Group();
+  socGroup.position.set(-0.4, 0.16, -1.1);
+  socGroup.add(box(4.7, 0.18, 4.7, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42 }), 0, 0.09, 0, 0x94a3b8));
+  socGroup.add(box(4.5, 0.28, 0.38, silverMat, 0, 0.24, -2.06, 0x475569));
+  socGroup.add(box(4.5, 0.28, 0.38, silverMat, 0, 0.24, 2.06, 0x475569));
+  socGroup.add(box(0.38, 0.28, 3.76, silverMat, -2.06, 0.24, 0, 0x475569));
+  socGroup.add(box(0.38, 0.28, 3.76, silverMat, 2.06, 0.24, 0, 0x475569));
+
+  const dieBase = box(3.45, 0.22, 3.45, new THREE.MeshPhysicalMaterial({
+    color: 0x334155, metalness: 0.90, roughness: 0.10, clearcoat: 1.0
+  }), 0, 0.22, 0, 0xcbd5e1);
+  socGroup.add(dieBase);
+
+  for (let i = 0; i < 6; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const tile = box(0.66, 0.16, 0.88, new THREE.MeshStandardMaterial({
+      color: 0x14b8a6, roughness: 0.25, metalness: 0.28
+    }), -1.12 + col * 0.74, 0.40, -0.58 + row * 1.16, 0xffffff);
+    tile.userData.kind = "core";
+    tile.userData.idx = i;
+    socGroup.add(tile);
+  }
+
+  socGroup.add(box(1.18, 0.14, 2.48, new THREE.MeshStandardMaterial({ color: 0x76b900, roughness: 0.25 }), 1.02, 0.36, 0, 0xd9f99d));
+  const gpuTile = box(0.94, 0.18, 2.22, new THREE.MeshStandardMaterial({
+    color: 0x76b900, roughness: 0.22, metalness: 0.35
+  }), 1.02, 0.43, 0, 0xffffff);
+  gpuTile.userData.kind = "gpu";
+  socGroup.add(gpuTile);
+
+  layerModule.add(socGroup);
+  regPart("soc", socGroup, new THREE.Vector3(0, 0.72, 0));
+
+  const ramGroup = new THREE.Group();
+  const ramTex = makeRAMChipTexture();
+  [[-4.75, -2.9], [-4.75, 0.7], [3.95, -2.9], [3.95, 0.7]].forEach(([x, z]) => {
+    const chipMat = new THREE.MeshStandardMaterial({ map: ramTex, roughness: 0.32, metalness: 0.22 });
+    const chip = box(2.15, 0.30, 1.58, chipMat, x, 0.28, z, 0x22d3ee);
+    ramGroup.add(chip);
+  });
+  layerModule.add(ramGroup);
+  regPart("ram", ramGroup, new THREE.Vector3(3.95, 0.60, 0.7));
+
+  /* --- LAYER 3: Extruded Aluminum Heatsink (Default: Matte Graphite) --- */
+  const layerHeatsink = regLayer(new THREE.Group(), 2.12, 6.95);
+
+  const hsMat = new THREE.MeshPhysicalMaterial({
+    color: 0x37414b,
+    metalness: 0.10,
+    roughness: 0.48,
+    clearcoat: 0.15,
+    envMapIntensity: 0.05,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false
+  });
+  const hsCopperMat = new THREE.MeshPhysicalMaterial({
+    color: 0xcf733c,
+    metalness: 0.90,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false
+  });
+
+  layerHeatsink.add(box(12.2, 0.28, 8.2, hsCopperMat, 0, 0.0, -1.1));
+  layerHeatsink.add(box(12.6, 0.38, 8.5, hsMat, 0, 0.33, -1.1));
+  const FIN_COUNT = 14;
+  for (let i = 0; i < FIN_COUNT; i++) {
+    const x = -5.85 + i * (11.7 / (FIN_COUNT - 1));
+    layerHeatsink.add(box(0.30, 1.55, 8.5, hsMat, x, 1.25, -1.1));
+  }
+  [[-5.6, -4.7], [5.6, -4.7], [-5.6, 2.5], [5.6, 2.5]].forEach(([x, z]) => {
+    const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 6), alumMat);
+    scr.position.set(x, 2.06, z);
+    layerHeatsink.add(scr);
+  });
+
+  /* --- LAYER 4: Axial PWM Fan --- */
+  const layerFan = regLayer(new THREE.Group(), 4.04, 9.65);
+  const fanGroup = new THREE.Group();
+  fanGroup.position.set(0, 0, -1.1);
+
+  const shroudMat = new THREE.MeshStandardMaterial({ color: 0x343c46, roughness: 0.52, metalness: 0.12, envMapIntensity: 0.12, side: THREE.DoubleSide });
+  const shroudOuter = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.48, 0.70, 48, 1, true), shroudMat);
+  const shroudTopRing = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.14, 14, 48), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.48, metalness: 0.14, envMapIntensity: 0.12 }));
+  shroudTopRing.rotation.x = Math.PI / 2;
+  shroudTopRing.position.y = 0.33;
+  const shroudFloor = new THREE.Mesh(new THREE.RingGeometry(1.1, 3.48, 48), new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.65, side: THREE.DoubleSide }));
+  shroudFloor.rotation.x = -Math.PI / 2;
+  shroudFloor.position.y = -0.33;
+  fanGroup.add(shroudOuter, shroudTopRing, shroudFloor);
+
+  const rotor = new THREE.Group();
+  rotor.position.y = 0.05;
+  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.46, 32), new THREE.MeshStandardMaterial({ color: 0x252c36, roughness: 0.38 })));
+  const nvHub = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x76b900, roughness: 0.26, metalness: 0.15 }));
+  nvHub.position.y = 0.25;
+  rotor.add(nvHub);
+
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x354352, metalness: 0.02, roughness: 0.78, envMapIntensity: 0.08 });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const blade = box(0.44, 0.10, 2.18, bladeMat, Math.sin(a) * 1.96, 0.02, Math.cos(a) * 1.96, 0x94a3b8);
+    blade.rotation.y = a + 0.38;
+    blade.rotation.z = 0.32;
+    rotor.add(blade);
+  }
+  fanGroup.add(rotor);
+
+  [0x111827, 0xfacc15, 0x22c55e, 0x3b82f6].forEach((wc, idx) => {
+    fanGroup.add(box(2.4, 0.08, 0.08, new THREE.MeshStandardMaterial({ color: wc, roughness: 0.45 }), 4.3, -0.15, -0.15 + idx * 0.1));
+  });
+  layerFan.add(fanGroup);
+  regPart("fan", fanGroup, new THREE.Vector3(0, 0.58, 0));
+
+  const guideMat = new THREE.LineDashedMaterial({ color: 0x76b900, dashSize: 0.45, gapSize: 0.35, transparent: true, opacity: 0 });
+  const guideLines = new THREE.Group();
+  [[-5.6, -4.7], [5.6, -4.7], [-5.6, 2.5], [5.6, 2.5]].forEach(([x, z]) => {
+    const gGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0.3, z), new THREE.Vector3(x, 14.5, z)]);
+    const line = new THREE.Line(gGeo, guideMat);
+    line.computeLineDistances();
+    guideLines.add(line);
+  });
+  scene.add(guideLines);
+
+  /* ==========================================================================
+     5. 3D THERMAL AIRFLOW STREAMLINES & HOLOGRAPHIC SCAN PLANE
+     ========================================================================== */
+  const AIR_COUNT = 260;
+  const airGeo = new THREE.BufferGeometry();
+  const airPos = new Float32Array(AIR_COUNT * 3);
+  const airCol = new Float32Array(AIR_COUNT * 3);
+  const airPhase = new Float32Array(AIR_COUNT);
+  for (let i = 0; i < AIR_COUNT; i++) airPhase[i] = Math.random();
+  airGeo.setAttribute("position", new THREE.BufferAttribute(airPos, 3));
+  airGeo.setAttribute("color", new THREE.BufferAttribute(airCol, 3));
+  const airParticles = new THREE.Points(airGeo, new THREE.PointsMaterial({
+    size: 0.30, vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false
+  }));
+  airParticles.visible = false;
+  scene.add(airParticles);
+
+  const cCool = new THREE.Color(0x22d3ee);
+  const cWarm = new THREE.Color(0xf59e0b);
+  const cHot  = new THREE.Color(0xef4444);
+  const cTmp  = new THREE.Color();
+
+  function updateAirflow(dt, exp) {
+    if (!airParticles.visible) return;
+    const fanSpeed = has(S.rpm) ? S.rpm / 5000 : (S.pwm || 30) / 100;
+    const speed = clamp(0.24 + fanSpeed * 0.65, 0.14, 1.0);
+    const heatFactor = clamp(((S.tmax || 45) - 35) / 55, 0.2, 1.0);
+    const fanY = 4.04 + exp * 9.65;
+    const hsY  = 2.68 + exp * 6.95;
+
+    for (let i = 0; i < AIR_COUNT; i++) {
+      airPhase[i] = (airPhase[i] + dt * speed * (0.85 + (i % 5) * 0.07)) % 1.0;
+      const t = airPhase[i];
+      const seed = (i * 1.6180339) % 1.0;
+      const dir = i % 2 === 0 ? 1 : -1;
+      let x = 0, y = 0, z = -1.1;
+
+      if (t < 0.36) {
+        const u = t / 0.36;
+        const ang = seed * Math.PI * 2 + u * 2.2;
+        const r = lerp(3.4, 2.1, u);
+        x = Math.cos(ang) * r;
+        z = -1.1 + Math.sin(ang) * r;
+        y = lerp(fanY + 4.4, fanY - 0.1, u);
+        cTmp.copy(cCool);
+      } else if (t < 0.60) {
+        const u = (t - 0.36) / 0.24;
+        const ang = seed * Math.PI * 2 + 2.2 + u * 1.4;
+        const r = lerp(2.1, 3.2, u);
+        x = Math.cos(ang) * r;
+        z = -1.1 + Math.sin(ang) * r;
+        y = lerp(fanY - 0.1, hsY, u);
+        cTmp.copy(cCool).lerp(cWarm, u * heatFactor);
+      } else {
+        const u = (t - 0.60) / 0.40;
+        const lane = -5.4 + Math.floor(seed * 12) * 0.98;
+        x = lerp(lane * 0.45, lane * 1.35 + dir * 2.4, u);
+        z = -1.1 + dir * lerp(2.2, 7.8, u);
+        y = hsY + Math.sin(u * 3.14) * 0.35;
+        cTmp.copy(cWarm).lerp(cHot, u * heatFactor);
+      }
+      airPos[i * 3] = x; airPos[i * 3 + 1] = y; airPos[i * 3 + 2] = z;
+      airCol[i * 3] = cTmp.r; airCol[i * 3 + 1] = cTmp.g; airCol[i * 3 + 2] = cTmp.b;
+    }
+    airGeo.attributes.position.needsUpdate = true;
+    airGeo.attributes.color.needsUpdate = true;
+  }
+
+  const scanGroup = new THREE.Group();
+  const scanPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, 18),
+    new THREE.MeshBasicMaterial({ color: 0x76b900, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+  );
+  scanPlane.rotation.x = -Math.PI / 2;
+  const scanBorder = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(22, 18)),
+    new THREE.LineBasicMaterial({ color: 0xa3e635 })
+  );
+  scanBorder.rotation.x = -Math.PI / 2;
+  scanGroup.add(scanPlane, scanBorder);
+  scanGroup.visible = false;
+  scene.add(scanGroup);
+
+  /* ==========================================================================
+     6. OVERLAY TOGGLE MANAGER (NO FLOATING POPUP CARD)
+     ========================================================================== */
+  const overlayState = {
+    hud: true,
+    labels: true,
+    dock: true,
+    toasts: true,
+    sidebar: true
+  };
+
+  function applyOverlays() {
+    $("#hudOverlay").classList.toggle("hidden-overlay", !overlayState.hud);
+    $("#calloutsLayer").style.display = overlayState.labels ? "block" : "none";
+    $("#dockOverlay").classList.toggle("hidden-overlay", !overlayState.dock);
+    document.body.classList.toggle("sidebar-collapsed", !overlayState.sidebar);
+
+    if (!overlayState.toasts) {
+      $("#toast").classList.remove("on");
+    }
+
+    document.querySelectorAll("[data-toggle]").forEach(btn => {
+      const k = btn.dataset.toggle;
+      btn.setAttribute("aria-pressed", String(overlayState[k]));
+    });
+
+    const anyOn = Object.values(overlayState).some(Boolean);
+    $("#masterToggleBtn").textContent = anyOn ? "Hide All" : "Show All";
+
+    resize();
+  }
+
+  document.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.toggle;
+      overlayState[k] = !overlayState[k];
+      applyOverlays();
+    };
+  });
+
+  $("#masterToggleBtn").onclick = () => {
+    const anyOn = Object.values(overlayState).some(Boolean);
+    const next = !anyOn;
+    Object.keys(overlayState).forEach(k => { overlayState[k] = next; });
+    applyOverlays();
+  };
+
+  $("#toastClose").onclick = () => {
+    $("#toast").classList.remove("on");
+  };
+
+  $("#repClose").onclick = () => {
+    $("#rep").hidden = true;
+  };
+
+  $("#inspectCollapseBtn").onclick = e => {
+    const body = $("#inspectorBody");
+    const open = e.target.getAttribute("aria-expanded") === "true";
+    body.style.display = open ? "none" : "block";
+    e.target.setAttribute("aria-expanded", String(!open));
+    e.target.textContent = open ? "Expand" : "Collapse";
+  };
+
+  function toast(msg) {
+    if (!overlayState.toasts) return;
+    $("#toastMsg").textContent = msg;
+    $("#toast").classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => $("#toast").classList.remove("on"), 3800);
+  }
+
+  /* ==========================================================================
+     7. VIEW MODES, THEMES, HEATSINK FINISHES, ERGONOMIC DOCK & 3D CALLOUTS
+     ========================================================================== */
+  let viewMode = "xray";
+  let airflowOverride = null;
+  let explodeTarget = 0;
+  let explodeCurrent = 0;
+  let selectedPart = null;
+  let hoveredPart = null;
+  let scanning = false;
+  let scanT0 = 0;
+  let camAnimFrames = 0;
+  const camGoal = { pos: CAM_PRESETS.iso.pos.clone(), tgt: CAM_PRESETS.iso.tgt.clone() };
+
+  function syncAirflowVisibility() {
+    const visible = airflowOverride !== null ? airflowOverride : (viewMode === "thermal");
+    airParticles.visible = visible;
+    $("#airflowBtn").setAttribute("aria-pressed", String(visible));
+  }
+
+  function setViewMode(m) {
+    viewMode = m;
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.setAttribute("aria-pressed", btn.dataset.mode === m ? "true" : "false");
+    });
+    if (m === "showcase") {
+      hsMat.opacity = 1.0; hsMat.depthWrite = true;
+      hsCopperMat.opacity = 1.0; hsCopperMat.depthWrite = true;
+    } else if (m === "xray") {
+      hsMat.opacity = 0.18; hsMat.depthWrite = false;
+      hsCopperMat.opacity = 0.24; hsCopperMat.depthWrite = false;
+    } else if (m === "thermal") {
+      hsMat.opacity = 0.035; hsMat.depthWrite = false;
+      hsCopperMat.opacity = 0.05; hsCopperMat.depthWrite = false;
+    }
+    syncAirflowVisibility();
+  }
+  document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => setViewMode(b.dataset.mode); });
+
+  function setExplodePct(pct) {
+    const clamped = clamp(Number(pct) || 0, 0, 100);
+    $("#explodeSlider").value = clamped;
+    $("#explodeVal").textContent = clamped + "%";
+    explodeTarget = clamped / 100;
+  }
+
+  $("#explodeSlider").oninput = e => setExplodePct(e.target.value);
+  document.querySelectorAll("[data-explode]").forEach(btn => {
+    btn.onclick = () => setExplodePct(btn.dataset.explode);
+  });
+
+  $("#dockCollapseBtn").onclick = () => {
+    const dock = $("#dockOverlay");
+    const collapsed = dock.classList.toggle("collapsed");
+    $("#dockCollapseBtn").setAttribute("aria-expanded", String(!collapsed));
+    $("#dockChevron").textContent = collapsed ? "▸" : "▾";
+  };
+
+  $("#autoRotateBtn").onclick = () => {
+    controls.autoRotate = !controls.autoRotate;
+    $("#autoRotateBtn").setAttribute("aria-pressed", String(controls.autoRotate));
+  };
+
+  $("#airflowBtn").onclick = () => {
+    const next = !airParticles.visible;
+    airflowOverride = next;
+    syncAirflowVisibility();
+  };
+
+  $("#gridBtn").onclick = () => {
+    showGrid = !showGrid;
+    if (floorGrid) floorGrid.visible = showGrid;
+    $("#gridBtn").setAttribute("aria-pressed", String(showGrid));
+  };
+
+  $("#finishSel").onchange = e => {
+    if (e.target.value === "titanium") {
+      hsMat.color.setHex(0x7f8d9b); hsMat.metalness = 0.12; hsMat.roughness = 0.42;
+    } else {
+      hsMat.color.setHex(0x37414b); hsMat.metalness = 0.10; hsMat.roughness = 0.48;
+    }
+    toast("Heatsink finish: " + e.target.selectedOptions[0].text);
+  };
+
+  $("#envSel").onchange = e => {
+    const v = e.target.value;
+    document.body.classList.remove("theme-charcoal", "theme-cad");
+    if (v === "slate") {
+      hemiLight.intensity = 0.50;
+      keyLight.intensity = 0.78;
+      shadowFloor.material.opacity = 0.20;
+      setFloorGrid(0x8899ab, 0xa2b1c0, 0.45);
+    } else if (v === "charcoal") {
+      document.body.classList.add("theme-charcoal");
+      hemiLight.intensity = 0.36;
+      keyLight.intensity = 0.76;
+      shadowFloor.material.opacity = 0.32;
+      setFloorGrid(0x526378, 0x3b4757, 0.42);
+    } else if (v === "cad") {
+      document.body.classList.add("theme-cad");
+      hemiLight.intensity = 0.36;
+      keyLight.intensity = 0.72;
+      shadowFloor.material.opacity = 0.28;
+      setFloorGrid(0x60a5fa, 0x38618c, 0.45);
+    }
+    updateChartTheme();
+    toast("Theme: " + e.target.selectedOptions[0].text);
+  };
+
+  $("#faultSel").onchange = e => {
+    simFault = e.target.value;
+    toast("Simulating: " + e.target.selectedOptions[0].text);
+  };
+
+  function moveCamera(pos, tgt) {
+    camGoal.pos.copy(pos);
+    camGoal.tgt.copy(tgt);
+    if (calm) {
+      camera.position.copy(pos);
+      controls.target.copy(tgt);
+    } else {
+      camAnimFrames = 70;
+    }
+  }
+  document.querySelectorAll("[data-cam]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-cam]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const p = CAM_PRESETS[btn.dataset.cam];
+      if (p) moveCamera(p.pos, p.tgt);
+    };
+  });
+  controls.addEventListener("start", () => { camAnimFrames = 0; });
+
+  const calloutPinsEl = $("#calloutPins");
+  const calloutLinesSvg = $("#calloutLines");
+  const pinEls = {};
+
+  KEYS.forEach(k => {
+    const btn = document.createElement("button");
+    btn.className = "pin-label";
+    btn.innerHTML = `<span class="pin-swatch" style="background:${META[k].swatch}"></span><span>${META[k].shortName}</span>`;
+    btn.onclick = e => { e.stopPropagation(); selectPart(k); };
+    calloutPinsEl.appendChild(btn);
+
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("stroke", META[k].swatch);
+    line.setAttribute("stroke-width", "1.4");
+    line.setAttribute("stroke-opacity", "0.75");
+    line.setAttribute("stroke-dasharray", "3 3");
+    calloutLinesSvg.appendChild(line);
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("r", "3.2");
+    dot.setAttribute("fill", META[k].swatch);
+    calloutLinesSvg.appendChild(dot);
+
+    pinEls[k] = { btn, line, dot };
+  });
+
+  const LABEL_OFFSETS = {
+    soc:  [-84, -34],
+    ram:  [82, -26],
+    fan:  [84, -40],
+    ssd:  [84, 18],
+    psu:  [-88, 12],
+    usb:  [0, -48],
+    eth:  [-78, -36],
+    dp:   [78, -34],
+    gpio: [-58, 30]
+  };
+
+  const projVec = new THREE.Vector3();
+  function updateCallouts() {
+    if (!overlayState.labels) return;
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    const covered = viewMode === "showcase" && explodeCurrent < 0.22;
+
+    KEYS.forEach(k => {
+      const el = pinEls[k];
+      if (covered && (k === "soc" || k === "ram")) {
+        el.btn.style.display = el.line.style.display = el.dot.style.display = "none";
+        return;
+      }
+      parts[k].obj.getWorldPosition(projVec);
+      projVec.add(parts[k].calloutLocal);
+      projVec.project(camera);
+
+      if (projVec.z > 1) {
+        el.btn.style.display = el.line.style.display = el.dot.style.display = "none";
+        return;
+      }
+
+      const ax = (projVec.x * 0.5 + 0.5) * w;
+      const ay = (-projVec.y * 0.5 + 0.5) * h;
+      const [ox, oy] = LABEL_OFFSETS[k] || [64, -26];
+      const lx = clamp(ax + ox, 66, w - 66);
+      const ly = clamp(ay + oy, 86, h - 140);
+
+      el.btn.style.display = "flex";
+      el.btn.style.left = lx + "px";
+      el.btn.style.top = ly + "px";
+      el.btn.classList.toggle("active", selectedPart === k);
+
+      el.line.style.display = "block";
+      el.line.setAttribute("x1", ax); el.line.setAttribute("y1", ay);
+      el.line.setAttribute("x2", lx); el.line.setAttribute("y2", ly);
+
+      el.dot.style.display = "block";
+      el.dot.setAttribute("cx", ax); el.dot.setAttribute("cy", ay);
+    });
+  }
+
+  /* ==========================================================================
+     8. RAYCASTING, SIDEBAR-ONLY PART SELECTION & RICH SUBSYSTEM INSPECTOR
+     ========================================================================== */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downPos = null;
+
+  function pickPart(e) {
+    const r = cv.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const covered = viewMode === "showcase" && explodeCurrent < 0.22;
+    const pool = covered ? pickables.filter(m => m.userData.p !== "soc" && m.userData.p !== "ram") : pickables;
+    const hits = raycaster.intersectObjects(pool, false);
+    return hits.length ? hits[0].object.userData.p : null;
+  }
+
+  cv.addEventListener("pointermove", e => {
+    hoveredPart = pickPart(e);
+    cv.style.cursor = hoveredPart ? "pointer" : "grab";
+  });
+  cv.addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointerup", e => {
+    if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 5) {
+      const p = pickPart(e);
+      if (p) selectPart(p);
+    }
+    downPos = null;
+  });
+
+  function selectPart(p) {
+    selectedPart = p;
+    if (viewMode === "showcase" && explodeCurrent < 0.22 && (p === "soc" || p === "ram")) {
+      setViewMode("xray");
+    }
+
+    // Ensure the sidebar and Part Inspector body are visible and scrolled into view (no floating popup)
+    if (!overlayState.sidebar) {
+      overlayState.sidebar = true;
+      applyOverlays();
+    }
+    const body = $("#inspectorBody");
+    const colBtn = $("#inspectCollapseBtn");
+    if (body && body.style.display === "none") {
+      body.style.display = "block";
+      colBtn.setAttribute("aria-expanded", "true");
+      colBtn.textContent = "Collapse";
+    }
+
+    refreshUI();
+
+    const inspCard = $("#inspectorCard");
+    if (inspCard) {
+      inspCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  const plist = $("#plist");
+  KEYS.forEach(p => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button data-p="${p}"><span class="part-swatch" style="background:${META[p].swatch}"></span><span class="dot"></span><span>${META[p].name}</span><span class="v"></span></button>`;
+    li.firstChild.onclick = () => selectPart(p);
+    plist.appendChild(li);
+  });
+
+  function renderInspectorExtras() {
+    const boxEl = $("#dExtra");
+    if (!selectedPart || !gotData) { boxEl.innerHTML = ""; return; }
+
+    if (selectedPart === "soc") {
+      const cores = (S.cores && S.cores.length ? S.cores : [0, 0, 0, 0, 0, 0]).slice(0, 6);
+      let html = '<div class="core-grid">';
+      cores.forEach((v, idx) => {
+        const pct = clamp(Math.round(v), 0, 100);
+        const col = pct >= 85 ? "var(--bad)" : pct >= 60 ? "var(--warn)" : "var(--ok)";
+        html += `<div class="bar-item"><div class="bar-label"><span>CORE ${idx}</span><span>${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+      });
+      const gpuPct = clamp(Math.round(S.gpu || 0), 0, 100);
+      html += `</div><div class="bar-item" style="margin-top:9px"><div class="bar-label"><span>AMPERE GPU</span><span>${has(S.gpu) ? gpuPct + "%" : "n/a"}</span></div><div class="bar-track"><div class="bar-fill" style="width:${gpuPct}%;background:var(--nv)"></div></div></div>`;
+      boxEl.innerHTML = html;
+    } else if (selectedPart === "psu") {
+      const rails = S.rails && Object.keys(S.rails).length
+        ? S.rails
+        : { VDD_IN: S.pwr, VDD_CPU_GPU_CV: null, VDD_SOC: null };
+      let html = '<div class="rail-chips">';
+      Object.entries(rails).forEach(([k, v]) => {
+        html += `<div class="rail-chip"><span>${esc(k)}</span><span>${has(v) ? Number(v).toFixed(2) + " W" : "n/a"}</span></div>`;
+      });
+      html += "</div>";
+      boxEl.innerHTML = html;
+    } else if (selectedPart === "usb") {
+      const ports = (S.usb && S.usb.ports) || [];
+      let html = '<div class="usb-grid">';
+      ports.forEach(pt => {
+        html += `
+          <div class="usb-card ${pt.connected ? "active" : ""}">
+            <div class="usb-card-top">
+              <span>PORT #${pt.port}</span>
+              <span>${pt.connected ? "ACTIVE" : "IDLE"}</span>
+            </div>
+            <div class="usb-card-dev" title="${esc(pt.device)}">${esc(pt.device)}</div>
+            <div class="usb-card-spd">${esc(pt.speed)}</div>
+          </div>`;
+      });
+      html += "</div>";
+      boxEl.innerHTML = html;
+    } else if (selectedPart === "eth") {
+      const e = S.eth || {};
+      boxEl.innerHTML = `
+        <div class="rail-chips">
+          <div class="rail-chip"><span>INTERFACE</span><span>${esc(e.iface || "eth0")}</span></div>
+          <div class="rail-chip"><span>SPEED</span><span>${e.link_up ? (e.speed || 1000) + " Mbps" : "Down"}</span></div>
+          <div class="rail-chip"><span>IPv4</span><span>${esc(e.ip || "n/a")}</span></div>
+        </div>
+        <div class="rail-chips" style="margin-bottom:0">
+          <div class="rail-chip"><span>DUPLEX</span><span>${esc(e.duplex || "n/a")}</span></div>
+          <div class="rail-chip"><span>RX/TX ERR</span><span>${esc(e.rx_errors ?? 0)} / ${esc(e.tx_errors ?? 0)}</span></div>
+          <div class="rail-chip"><span>DROPS</span><span>${(Number(e.rx_dropped) || 0) + (Number(e.tx_dropped) || 0)}</span></div>
+        </div>`;
+    } else if (selectedPart === "dp") {
+      const d = S.dp || {};
+      const modes = (d.modes || []).slice(0, 4).join(", ") || "None";
+      boxEl.innerHTML = `
+        <div class="rail-chips">
+          <div class="rail-chip"><span>CONNECTOR</span><span>${esc(d.connector || "DP-1")}</span></div>
+          <div class="rail-chip"><span>MONITOR</span><span>${esc(d.monitor || "None")}</span></div>
+          <div class="rail-chip"><span>MODE</span><span>${esc(d.resolution || "Off")}</span></div>
+        </div>
+        <p style="margin:4px 0 0;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--mute)">Supported Modes: ${esc(modes)}</p>`;
+    } else if (selectedPart === "gpio") {
+      const pins = (S.gpio && S.gpio.pins) || DEFAULT_GPIO_40;
+      let html = `
+        <div class="gpio-legend">
+          <span><b style="color:#f59e0b">■</b> 3.3V</span>
+          <span><b style="color:#ef4444">■</b> 5V</span>
+          <span><b style="color:#64748b">■</b> GND</span>
+          <span><b style="color:#38bdf8">■</b> I2C</span>
+          <span><b style="color:#a855f7">■</b> SPI</span>
+          <span><b style="color:#22c55e">■</b> UART</span>
+          <span><b style="color:#84cc16">■</b> GPIO/PWM</span>
+        </div>
+        <div class="gpio-grid-40">`;
+      pins.forEach(pin => {
+        const isAct = pin.mode === "ACTIVE" ? "active" : "";
+        html += `
+          <div class="gpio-pin ${esc(pin.kind)} ${isAct}" title="Pin ${esc(pin.pin)}: ${esc(pin.name)} (${esc(pin.tegra)}) — ${esc(pin.state)}">
+            <span class="gpio-num">${esc(pin.pin)}</span>
+            <div class="gpio-pin-info">
+              <span class="gpio-pin-name">${esc(pin.name)}</span>
+              <span class="gpio-pin-state">${esc(pin.state)}</span>
+            </div>
+          </div>`;
+      });
+      html += "</div>";
+      boxEl.innerHTML = html;
+    } else {
+      boxEl.innerHTML = "";
+    }
+  }
+
+  function refreshUI() {
+    let score = 100;
+    const issues = [];
+    KEYS.forEach(p => {
+      const l = gotData ? lvl(p) : 0;
+      score -= [0, 6, 18][l];
+      if (l > 0) issues.push(META[p].shortName);
+
+      const btn = plist.querySelector(`[data-p="${p}"]`);
+      btn.className = "l" + l;
+      btn.querySelector(".v").textContent = gotData ? shortVal(p) : "";
+      if (selectedPart === p) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
+    });
+
+    score = Math.max(0, score);
+    const scoreEl = $("#score");
+    scoreEl.textContent = gotData ? score : "--";
+    scoreEl.style.color = !gotData ? "var(--mute)" : score >= 85 ? "var(--ok)" : score >= 60 ? "var(--warn)" : "var(--bad)";
+
+    $("#sum").textContent = !gotData
+      ? "Waiting for telemetry"
+      : issues.length
+        ? `${issues.length} ${issues.length > 1 ? "alerts" : "alert"}: ${issues.join(", ")}`
+        : "All 9 subsystems nominal";
+
+    $("#subTelemetry").textContent = gotData
+      ? `TMAX ${f0(S.tmax)}°C · GPU ${f0(S.gpu)}% · USB ${(S.usb || {}).connected_count ?? 0}/4 · GPIO 40P`
+      : "TMAX --°C · GPU --% · FAN -- RPM";
+
+    const badge = $("#connBadge");
+    if (modeSource === "live") {
+      badge.className = "conn-badge live";
+      $("#live").textContent = "Live · " + (S.info.host || "jetson");
+      $("#simWrap").style.display = "none";
+    } else if (modeSource === "demo") {
+      badge.className = "conn-badge demo";
+      $("#live").textContent = "Simulated Demo";
+      $("#simWrap").style.display = "inline-flex";
+    } else {
+      badge.className = "conn-badge";
+      $("#live").textContent = "Connecting…";
+    }
+
+    statusLedMat.color.setHex(!gotData ? 0x64748b : score >= 85 ? 0x76b900 : score >= 60 ? 0xf59e0b : 0xef4444);
+
+    if (gotData) {
+      $("#bTemp").textContent = `${f0(S.tmax)}°C`;
+      $("#bFan").textContent = `${f0(S.pwm)}% PWM`;
+      $("#bCpu").textContent = `CPU ${f0(S.cpu)}%`;
+      $("#bGpu").textContent = `GPU ${f0(S.gpu)}%`;
+      $("#bFreq").textContent = has(S.freq) ? `${S.freq} MHz` : "n/a";
+      $("#bPwr").textContent = has(S.pwr) ? `${S.pwr.toFixed(1)} W` : "n/a";
+      $("#bDiskFree").textContent = `${S.disk_free_gb} GB free`;
+
+      const rails = S.rails || {};
+      $("#rIn").textContent = has(rails.VDD_IN ?? S.pwr) ? `${Number(rails.VDD_IN ?? S.pwr).toFixed(1)} W` : "n/a";
+      $("#rCg").textContent = has(rails.VDD_CPU_GPU_CV) ? `${Number(rails.VDD_CPU_GPU_CV).toFixed(1)} W` : "n/a";
+      $("#rSoc").textContent = has(rails.VDD_SOC) ? `${Number(rails.VDD_SOC).toFixed(1)} W` : "n/a";
+    }
+
+    if (selectedPart && gotData) {
+      const l = lvl(selectedPart);
+      const m = META[selectedPart];
+      const stCol = ["var(--ok)", "var(--warn)", "var(--bad)"][l];
+
+      $("#dLayer").textContent = m.layer;
+      $("#dTitle").textContent = m.name;
+      $("#dVal").textContent = fullVal(selectedPart);
+      $("#dStat").textContent = STAT_LABEL[l];
+      $("#dStat").style.color = stCol;
+      $("#dSpec").textContent = m.spec;
+      $("#dTip").textContent = m.tip[l];
+      renderInspectorExtras();
+    }
+    return { score, n: issues.length };
+  }
+
+  function upFmt(s) {
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return (d ? d + "d " : "") + h + "h " + m + "m";
+  }
+
+  function updateInfoPanels() {
+    const i = S.info || {};
+    const dev = $("#dev");
+    dev.innerHTML = "";
+    [
+      ["Model", i.model || "n/a"],
+      ["JetPack / L4T", i.l4t || "n/a"],
+      ["OS", i.os || "n/a"],
+      ["Kernel", i.kernel || "n/a"],
+      ["IP Address", (S.eth && S.eth.ip && S.eth.ip !== "unassigned") ? S.eth.ip : (i.ip || "n/a")],
+      ["Uptime", upFmt(S.uptime || 0)],
+      ["CPU Clock", has(S.freq) ? `${S.freq} MHz` : "n/a"],
+      ["Swap Used", `${f0(S.swap)}%`]
+    ].forEach(([k, v]) => {
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = k;
+      dd.textContent = v;
+      dev.append(dt, dd);
+    });
+
+    const procWrap = $("#procs");
+    procWrap.innerHTML = "";
+    (S.procs || []).slice(0, 5).forEach(p => {
+      const pct = clamp(Number(p.cpu) || 0, 0, 100);
+      const col = pct >= 70 ? "var(--bad)" : pct >= 35 ? "var(--warn)" : "var(--nv)";
+      const row = document.createElement("div");
+      row.className = "proc-row";
+      row.innerHTML = `
+        <div class="proc-top">
+          <span>${esc(p.name)}</span>
+          <span>${esc(p.cpu)}% CPU · ${esc(p.mem)}% mem</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+      `;
+      procWrap.appendChild(row);
+    });
+  }
+
+  /* ==========================================================================
+     9. SIX REAL-TIME DIAGNOSTIC CHART.JS GRAPHS
+     ========================================================================== */
+  const N = 36;
+  const H = { tc: [], tg: [], fp: [], cpu: [], gpu: [], mem: [], pwr: [] };
+  for (let i = 0; i < N; i++) for (const k in H) H[k].push(null);
+
+  function pushHistory() {
+    const vals = { tc: S.tcpu, tg: S.tgpu, fp: S.pwm, cpu: S.cpu, gpu: S.gpu, mem: S.mem, pwr: S.pwr };
+    for (const k in H) {
+      H[k].push(has(vals[k]) ? vals[k] : null);
+      if (H[k].length > N) H[k].shift();
+    }
+  }
+
+  Chart.defaults.font.family = '"Instrument Sans", system-ui, sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = "#a7b6c7";
+
+  const mkLine = (id, datasets, scales) => new Chart($(id), {
+    type: "line",
+    data: { labels: Array(N).fill(""), datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      spanGaps: true,
+      elements: { point: { radius: 0 }, line: { borderWidth: 2.2, tension: 0.32 } },
+      plugins: { legend: { labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true } } },
+      scales
+    }
+  });
+
+  const c1 = mkLine("#c1", [
+    { label: "CPU (°C)", data: H.tc, borderColor: "#ea580c", yAxisID: "y" },
+    { label: "GPU (°C)", data: H.tg, borderColor: "#d97706", yAxisID: "y" },
+    { label: "Fan (%)", data: H.fp, borderColor: "#0284c7", yAxisID: "y1" }
+  ], {
+    x: { display: false },
+    y: { min: 20, max: 105, grid: { color: "rgba(238,243,248,0.11)" } },
+    y1: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false } }
+  });
+
+  const c2 = mkLine("#c2", [
+    { label: "CPU (%)", data: H.cpu, borderColor: "#0b875b" },
+    { label: "GPU (%)", data: H.gpu, borderColor: "#65a30d" },
+    { label: "RAM (%)", data: H.mem, borderColor: "#7c3aed" }
+  ], {
+    x: { display: false },
+    y: { min: 0, max: 100, grid: { color: "rgba(238,243,248,0.11)" } }
+  });
+
+  const c3 = new Chart($("#c3"), {
+    type: "bar",
+    data: {
+      labels: ["C0", "C1", "C2", "C3", "C4", "C5"],
+      datasets: [{
+        label: "Core %",
+        data: [0, 0, 0, 0, 0, 0],
+        backgroundColor: ["#0b875b", "#0b875b", "#0b875b", "#0b875b", "#0b875b", "#0b875b"],
+        borderRadius: 5,
+        maxBarThickness: 28
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { min: 0, max: 100, grid: { color: "rgba(238,243,248,0.11)" } }
+      }
+    }
+  });
+
+  const c4 = mkLine("#c4", [
+    {
+      label: "VDD_IN (W)",
+      data: H.pwr,
+      borderColor: "#e07a22",
+      backgroundColor: "rgba(224, 122, 34, 0.22)",
+      fill: true
+    }
+  ], {
+    x: { display: false },
+    y: { min: 0, max: 32, grid: { color: "rgba(238,243,248,0.11)" } }
+  });
+
+  const c5 = new Chart($("#c5"), {
+    type: "bar",
+    data: {
+      labels: ["RAM", "Swap", "NVMe"],
+      datasets: [{
+        data: [0, 0, 0],
+        backgroundColor: ["#22d3ee", "#a855f7", "#2563eb"],
+        borderRadius: 5,
+        barThickness: 18
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: "rgba(238,243,248,0.11)" } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  const c6 = new Chart($("#c6"), {
+    type: "radar",
+    data: {
+      labels: ["SoC", "RAM", "Fan", "NVMe", "Power", "USB 4×", "Ethernet", "DP", "GPIO 40P"],
+      datasets: [{
+        data: [100, 100, 100, 100, 100, 100, 100, 100, 100],
+        borderColor: "#65a30d",
+        backgroundColor: "rgba(118, 185, 0, 0.22)",
+        borderWidth: 2,
+        pointRadius: 3.2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: { display: false },
+          grid: { color: "rgba(238,243,248,0.11)" },
+          angleLines: { color: "rgba(238,243,248,0.11)" }
+        }
+      }
+    }
+  });
+
+  function updateChartTheme() {
+    const st = getComputedStyle(document.body);
+    const gridCol = st.getPropertyValue("--chart-grid").trim();
+    const tickCol = st.getPropertyValue("--chart-tick").trim();
+    Chart.defaults.color = tickCol;
+
+    [c1, c2, c4].forEach(ch => {
+      ch.options.scales.y.grid.color = gridCol;
+      ch.options.scales.y.ticks = { color: tickCol };
+      if (ch.options.scales.y1) ch.options.scales.y1.ticks = { color: tickCol };
+      ch.options.plugins.legend.labels.color = tickCol;
+    });
+    c3.options.scales.y.grid.color = gridCol;
+    c3.options.scales.y.ticks = { color: tickCol };
+    c3.options.scales.x.ticks = { color: tickCol };
+
+    c5.options.scales.x.grid.color = gridCol;
+    c5.options.scales.x.ticks = { color: tickCol };
+    c5.options.scales.y.ticks = { color: tickCol };
+
+    c6.options.scales.r.grid.color = gridCol;
+    c6.options.scales.r.angleLines.color = gridCol;
+    c6.options.scales.r.pointLabels = { color: tickCol, font: { size: 10.5, weight: "600" } };
+
+    updateCharts();
+  }
+
+  function updateCharts() {
+    c1.update("none");
+    c2.update("none");
+
+    const cores = (S.cores && S.cores.length ? S.cores : [0, 0, 0, 0, 0, 0]).slice(0, 6);
+    c3.data.datasets[0].data = cores;
+    c3.data.datasets[0].backgroundColor = cores.map(v => v >= 85 ? "#dc2626" : v >= 60 ? "#d97706" : "#0b875b");
+    c3.update("none");
+
+    c4.update("none");
+
+    const ramTotalGb = (S.mem_total_mb || 7620) / 1024;
+    const ramUsedGb = (ramTotalGb * (S.mem || 0) / 100).toFixed(1);
+    c5.data.labels = [
+      `RAM (${ramUsedGb}/${ramTotalGb.toFixed(1)} GB)`,
+      `Swap (${f0(S.swap)}%)`,
+      `NVMe (${S.disk_free_gb} GB free)`
+    ];
+    c5.data.datasets[0].data = [S.mem || 0, S.swap || 0, S.disk || 0];
+    c5.update("none");
+
+    c6.data.datasets[0].data = KEYS.map(p => [100, 56, 16][lvl(p)]);
+    c6.update("none");
+  }
+
+  /* ==========================================================================
+     10. DEEP SYSTEM DIAGNOSIS SCAN (TOP OF SIDEBAR + CLOSE BUTTON)
+     ========================================================================== */
+  const scanBtn = $("#scanBtn");
+  scanBtn.onclick = () => {
+    if (scanning) return;
+    scanning = true;
+    scanT0 = performance.now();
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Scanning…";
+    KEYS.forEach(k => parts[k].hit = false);
+
+    if (calm) {
+      finishScan();
+    } else {
+      scanGroup.visible = true;
+      scanGroup.position.y = 0;
+    }
+  };
+
+  function finishScan() {
+    scanGroup.visible = false;
+    scanning = false;
+    scanBtn.disabled = false;
+    scanBtn.textContent = "Run Diagnosis";
+    const { score, n } = refreshUI();
+    populateReport(score, n);
+    toast(n ? `${n} ${n > 1 ? "issues" : "issue"} detected — report at top of sidebar.` : `Scan complete · Score ${score}/100 · All 9 subsystems healthy.`);
+  }
+
+  async function populateReport(score, n) {
+    const rep = $("#rep");
+    const ul = $("#report");
+    const sidebar = $("#sidebar");
+
+    if (!overlayState.sidebar) {
+      overlayState.sidebar = true;
+      applyOverlays();
+    }
+
+    rep.hidden = false;
+    if (sidebar.firstElementChild !== rep) {
+      sidebar.insertBefore(rep, sidebar.firstElementChild);
+    }
+
+    ul.innerHTML = "";
+    const add = (text, cls) => {
+      const li = document.createElement("li");
+      if (cls) li.className = cls;
+      li.textContent = text;
+      ul.appendChild(li);
+    };
+
+    const usb = S.usb || {};
+    const eth = S.eth || {};
+    const dp  = S.dp  || {};
+    const gpio = S.gpio || {};
+    const activeUsb = (usb.ports || []).filter(p => p.connected).map(p => `#${p.port} ${p.device}`).join(", ") || "None plugged";
+
+    add(`Overall health: ${score}/100 (${n ? n + " subsystem alerts" : "all 9 subsystems healthy"})`);
+    add(`SoC & Thermals: Tmax ${f0(S.tmax)}°C · CPU ${f0(S.cpu)}% @ ${has(S.freq) ? S.freq + " MHz" : "n/a"} · GPU ${f0(S.gpu)}%`);
+    add(`Memory & NVMe: RAM ${f0(S.mem)}% · Swap ${f0(S.swap)}% · NVMe ${f0(S.disk)}% (${S.disk_free_gb} GB free)`);
+    add(`Cooling & Power: Fan ${f0(S.rpm)} RPM (${f0(S.pwm)}% PWM) · Power ${has(S.pwr) ? S.pwr.toFixed(1) + " W" : "n/a"}`);
+    add(`4× USB 3.2 Ports: ${usb.connected_count ?? 0}/4 connected (${activeUsb})`);
+    add(`Ethernet (${eth.iface || "eth0"}): ${eth.summary || "n/a"} · IP ${eth.ip || "n/a"} · RX/TX Err ${eth.rx_errors ?? 0}/${eth.tx_errors ?? 0}`);
+    add(`DisplayPort (${dp.connector || "DP-1"}): ${dp.summary || "n/a"}`);
+    add(`40-Pin GPIO Header: ${gpio.summary || "40 Pins Verified"}`);
+    KEYS.forEach(p => { if (lvl(p) > 0) add(`${META[p].name}: ${META[p].tip[lvl(p)]}`, "e"); });
+
+    if (modeSource === "live") {
+      try {
+        const r = await fetch("/api/scan", { cache: "no-store" });
+        const d = await r.json();
+        add(`Failed systemd units: ${d.failed && d.failed.length ? d.failed.join(", ") : "none"}`);
+        add(`L4T: ${d.jetpack || "n/a"} · CUDA Toolkit: ${d.cuda ? "installed" : "missing"}`);
+        (d.errors || []).slice(0, 4).forEach(e => add(e, "e"));
+      } catch (_) {}
+    } else {
+      add("Systemd units: all critical Jetson services active (Demo mode)");
+      add(`JetPack / L4T: ${S.info.l4t} · CUDA Toolkit: verified`);
+    }
+
+    sidebar.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ==========================================================================
+     11. DATA POLLING LOOP
+     ========================================================================== */
+  async function poll() {
+    const now = Date.now();
+    if (modeSource !== "demo" || now - lastLiveProbe > 6000) {
+      lastLiveProbe = now;
+      try {
+        const ac = new AbortController();
+        const tid = setTimeout(() => ac.abort(), 1400);
+        const r = await fetch("/api/stats", { cache: "no-store", signal: ac.signal });
+        clearTimeout(tid);
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        Object.assign(S, d);
+        modeSource = "live";
+        gotData = true;
+      } catch (_) {
+        if (modeSource !== "live") {
+          modeSource = "demo";
+          gotData = true;
+        }
+      }
+    }
+
+    if (modeSource === "demo") {
+      stepDemoTelemetry();
+    }
+
+    pushHistory();
+    refreshUI();
+    updateCharts();
+    updateInfoPanels();
+  }
+
+  /* ==========================================================================
+     12. RENDER LOOP & RESPONSIVE RESIZE
+     ========================================================================== */
+  function resize() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (w > 0 && h > 0) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+
+  const LVL_HEX = [0x0b875b, 0xf59e0b, 0xef4444];
+  const colorTarget = new THREE.Color();
+  const baseTarget = new THREE.Color();
+  let lastFrame = performance.now();
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+    lastFrame = now;
+
+    if (camAnimFrames > 0) {
+      camAnimFrames--;
+      camera.position.lerp(camGoal.pos, 0.11);
+      controls.target.lerp(camGoal.tgt, 0.11);
+    }
+
+    explodeCurrent = calm ? explodeTarget : lerp(explodeCurrent, explodeTarget, 0.12);
+    layers.forEach(l => {
+      l.group.position.y = l.baseY + explodeCurrent * l.explodeOffset;
+    });
+    guideMat.opacity = clamp(explodeCurrent * 1.4, 0, 0.65);
+
+    if (gotData && !calm) {
+      const rate = has(S.rpm) ? S.rpm / 380 : Math.max(0, (S.pwm || 0) * 0.15);
+      rotor.rotation.y += dt * rate;
+    }
+
+    updateAirflow(dt, explodeCurrent);
+
+    let scanY = 0;
+    if (scanning) {
+      const t = (now - scanT0) / 1700;
+      if (t >= 1) {
+        finishScan();
+      } else {
+        scanY = Math.sin(t * Math.PI) * (5.2 + explodeCurrent * 9.8);
+        scanGroup.position.y = scanY;
+      }
+    }
+
+    const pulse = (Math.sin(now * 0.0055) + 1) * 0.5;
+    KEYS.forEach(k => {
+      const P = parts[k];
+      const l = gotData ? lvl(k) : 0;
+      if (scanning && !P.hit && Math.abs(P.obj.parent.position.y - scanY) < 0.85) {
+        P.hit = true;
+        P.flash = 1;
+      }
+      P.flash = Math.max(0, P.flash - dt * 2.2);
+
+      const sel = selectedPart === k;
+      const hov = hoveredPart === k;
+
+      P.obj.traverse(m => {
+        if (!m.isMesh) return;
+        baseTarget.setHex(m.userData.base);
+
+        if (m.userData.kind === "core" && gotData) {
+          const u = ((S.cores || [])[m.userData.idx] || 0) / 100;
+          baseTarget.setRGB(lerp(0.08, 0.96, u), lerp(0.72, 0.24, u), lerp(0.65, 0.15, u));
+        } else if (m.userData.kind === "gpu" && gotData) {
+          const u = (S.gpu || 0) / 100;
+          baseTarget.setRGB(lerp(0.46, 0.96, u), lerp(0.72, 0.24, u), lerp(0.0, 0.14, u));
+        }
+
+        if (viewMode === "thermal") {
+          colorTarget.setHSL(0.58 * (1 - heatNorm(k)), 0.82, 0.44);
+          m.material.color.lerp(colorTarget, 0.28);
+        } else if (l === 2) {
+          colorTarget.setHex(0xef4444).lerp(baseTarget, 0.28 + pulse * 0.34);
+          m.material.color.lerp(colorTarget, 0.25);
+        } else if (l === 1) {
+          colorTarget.setHex(0xf59e0b).lerp(baseTarget, 0.44);
+          m.material.color.lerp(colorTarget, 0.22);
+        } else if (P.flash > 0) {
+          colorTarget.setHex(0xa3e635).lerp(baseTarget, 1 - P.flash);
+          m.material.color.copy(colorTarget);
+        } else if (sel || hov) {
+          colorTarget.setHex(LVL_HEX[l]).lerp(baseTarget, 0.52);
+          m.material.color.lerp(colorTarget, 0.24);
+        } else {
+          m.material.color.lerp(baseTarget, 0.2);
+        }
+      });
+    });
+
+    controls.update();
+    updateCallouts();
+    renderer.render(scene, camera);
+  }
+
+  // Default to Charcoal Lab theme on boot
+  updateChartTheme();
+  applyOverlays();
+  poll();
+  setInterval(poll, 2200);
+  requestAnimationFrame(frame);
+
+  /* ==========================================================================
+     13. DRAGGABLE, MINIMIZABLE & COLLAPSIBLE AI ASSISTANT OVERLAY
+     ========================================================================== */
+  const jaiPanel = $("#jaiPanel");
+  const jaiFab = $("#jaiFab");
+  const jaiDragHandle = $("#jaiDragHandle");
+  const jaiMinBtn = $("#jaiMinBtn");
+  const jaiCloseBtn = $("#jaiCloseBtn");
+  const jaiTopicsToggle = $("#jaiTopicsToggle");
+  const jaiTopicsWrap = $("#jaiTopicsWrap");
+  const jaiClearBtn = $("#jaiClearBtn");
+  const jaiStatePill = $("#jaiStatePill");
+  const jaiLog = $("#jaiLog");
+  const jaiInput = $("#jaiInput");
+  const jaiDiagBtn = $("#jaiDiagBtn");
+  const jaiSendBtn = $("#jaiSendBtn");
+  const jaiHistory = [];
+  let jaiBusy = false;
+
+  function jaiAdd(role, text) {
+    const div = document.createElement("div");
+    div.className = "jai-msg " + role;
+    div.textContent = text;
+    jaiLog.appendChild(div);
+    jaiLog.scrollTop = jaiLog.scrollHeight;
+    return div;
+  }
+
+  function jaiSetBusy(b) {
+    jaiBusy = b;
+    jaiDiagBtn.disabled = b;
+    jaiSendBtn.disabled = b;
+    jaiStatePill.textContent = b ? "Thinking…" : "Ready";
+  }
+
+  function openJaiPanel() {
+    jaiPanel.classList.add("open");
+    jaiPanel.classList.remove("minimized");
+    jaiMinBtn.textContent = "—";
+    jaiMinBtn.title = "Minimize window";
+    jaiInput.focus();
+  }
+
+  jaiFab.addEventListener("click", () => {
+    if (jaiPanel.classList.contains("open") && !jaiPanel.classList.contains("minimized")) {
+      jaiPanel.classList.remove("open");
+    } else {
+      openJaiPanel();
+    }
+  });
+
+  jaiCloseBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    jaiPanel.classList.remove("open");
+  });
+
+  jaiMinBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    const isMin = jaiPanel.classList.toggle("minimized");
+    jaiMinBtn.textContent = isMin ? "▢" : "—";
+    jaiMinBtn.title = isMin ? "Restore window" : "Minimize window";
+  });
+
+  jaiTopicsToggle.addEventListener("click", () => {
+    const collapsed = jaiTopicsWrap.classList.toggle("collapsed");
+    jaiTopicsToggle.setAttribute("aria-expanded", String(!collapsed));
+    jaiTopicsToggle.textContent = collapsed ? "Topics ▸" : "Topics ▾";
+  });
+
+  jaiClearBtn.addEventListener("click", () => {
+    jaiHistory.length = 0;
+    jaiLog.innerHTML = '<div class="jai-msg system">Conversation cleared. Ask a question or pick a topic.</div>';
+  });
+
+  // Pointer drag-to-move for AI Assistant window
+  let dragState = null;
+  jaiDragHandle.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    const rect = jaiPanel.getBoundingClientRect();
+    jaiPanel.style.left = rect.left + "px";
+    jaiPanel.style.top = rect.top + "px";
+    jaiPanel.style.right = "auto";
+    jaiPanel.style.bottom = "auto";
+    dragState = {
+      id: e.pointerId,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top
+    };
+    jaiDragHandle.setPointerCapture(e.pointerId);
+  });
+
+  jaiDragHandle.addEventListener("pointermove", e => {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    const rect = jaiPanel.getBoundingClientRect();
+    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+    const nextLeft = clamp(e.clientX - dragState.offsetX, 8, maxLeft);
+    const nextTop = clamp(e.clientY - dragState.offsetY, 8, maxTop);
+    jaiPanel.style.left = nextLeft + "px";
+    jaiPanel.style.top = nextTop + "px";
+  });
+
+  function endDrag(e) {
+    if (dragState && e.pointerId === dragState.id) {
+      try { jaiDragHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+      dragState = null;
+    }
+  }
+  jaiDragHandle.addEventListener("pointerup", endDrag);
+  jaiDragHandle.addEventListener("pointercancel", endDrag);
+
+  window.addEventListener("resize", () => {
+    if (!jaiPanel.classList.contains("open") || jaiPanel.style.left === "") return;
+    const rect = jaiPanel.getBoundingClientRect();
+    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+    jaiPanel.style.left = clamp(rect.left, 8, maxLeft) + "px";
+    jaiPanel.style.top = clamp(rect.top, 8, maxTop) + "px";
+  });
+
+  async function jaiPost(url, payload) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data.reply || data.answer || data.response || data.diagnosis || JSON.stringify(data);
+  }
+
+  async function jaiDiagnose() {
+    if (jaiBusy) return;
+    jaiSetBusy(true);
+    const waitEl = jaiAdd("system", "Analyzing live Jetson telemetry, USB ports, Ethernet, DisplayPort & 40-pin GPIO…");
+    try {
+      const reply = await jaiPost("/api/diagnose", {});
+      waitEl.remove();
+      jaiAdd("assistant", reply);
+      jaiHistory.push({ role: "assistant", content: reply });
+    } catch (err) {
+      waitEl.textContent = "Error: " + err.message;
+    } finally {
+      jaiSetBusy(false);
+    }
+  }
+
+  async function jaiSend(question) {
+    const q = (question || "").trim();
+    if (!q || jaiBusy) return;
+    jaiAdd("user", q);
+    jaiHistory.push({ role: "user", content: q });
+    jaiInput.value = "";
+    jaiSetBusy(true);
+    const waitEl = jaiAdd("system", "Thinking…");
+    try {
+      const reply = await jaiPost("/api/chat", { message: q, messages: jaiHistory.slice(-10) });
+      waitEl.remove();
+      jaiAdd("assistant", reply);
+      jaiHistory.push({ role: "assistant", content: reply });
+    } catch (err) {
+      waitEl.textContent = "Error: " + err.message;
+    } finally {
+      jaiSetBusy(false);
+    }
+  }
+
+  jaiDiagBtn.addEventListener("click", jaiDiagnose);
+  jaiPanel.querySelectorAll("[data-q]").forEach(btn => {
+    btn.addEventListener("click", () => jaiSend(btn.getAttribute("data-q")));
+  });
+  $("#jaiForm").addEventListener("submit", e => {
+    e.preventDefault();
+    jaiSend(jaiInput.value);
+  });
+})();
+</script>
+</body>
+</html>
