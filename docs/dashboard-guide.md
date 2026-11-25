@@ -1,5 +1,7 @@
 # Dashboard guide
 
+![Dashboard overview](images/dashboard-xray.png)
+
 ## Header and status
 
 The badge shows whether data is **Live** (from `/api/stats`) or **Simulated
@@ -29,8 +31,10 @@ controls, toasts, sidebar, light/dark mode, and **Hide All**.
   *Hero* camera fly-to, *Exposure* slider, *Snapshot* (saves a PNG).
 - **X-Ray**: see through the heatsink. Toggle layers (Carrier, SSD, Module,
   Heatsink, Fan), set heatsink *Opacity*, and enable *Wire* overlay.
-- **Thermal**: colours parts by temperature. *Hottest* flies to the hottest
+- **Thermal** (below): colours parts by temperature. *Hottest* flies to the hottest
   subsystem, *Live Values* pins readings to 3D labels, *Legend* shows the scale.
+
+![Thermal mode](images/thermal.png)
 
 Shared scene controls: **Explode** slider (0 / 50 / 100 %), **Turntable**,
 **Airflow** streamlines, floor **Grid**, camera presets (Iso, Top, Side, Front,
@@ -47,6 +51,8 @@ Scans the system and the carrier PCB (`/api/scan` and `/api/pcb`) and fills the
 Diagnosis Report with `ok`, `warn` and `crit` findings plus suggested fixes.
 The AI assistant's **Run Diagnosis** button asks the language model for a
 written diagnosis of the same snapshot.
+
+![Diagnosis report](images/diagnosis.png)
 
 ## Stress test
 
@@ -72,3 +78,5 @@ ready-made questions. **Run Diagnosis** requests a full diagnosis, **Send**
 submits typed questions and **Clear** resets the conversation. A usage bar
 shows how much of the context budget is used; the chat resets itself when it
 fills.
+
+![AI assistant](images/ai-assistant.png)

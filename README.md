@@ -9,6 +9,8 @@ assistant that answers questions using the device's own live data.
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
+![Dashboard in X-Ray mode](docs/images/dashboard-xray.png)
+
 ## Features
 
 - **Live telemetry**: CPU/GPU load, per-core usage, memory, swap, storage,
@@ -27,6 +29,17 @@ assistant that answers questions using the device's own live data.
   default (Ollama), or against any OpenAI-compatible API or the Codex CLI.
 - **Demo mode**: when the API is unreachable (for example when opened on a
   laptop) the page falls back to simulated telemetry with a fault simulator.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Showcase](docs/images/showcase.png)<br>**Showcase**: clean presentation view | ![Thermal](docs/images/thermal.png)<br>**Thermal**: parts coloured by temperature |
+| ![Exploded](docs/images/exploded.png)<br>**Exploded view**: heatsink, module and carrier pulled apart | ![Diagnosis](docs/images/diagnosis.png)<br>**Run Diagnosis**: combined system and PCB report |
+| ![AI assistant](docs/images/ai-assistant.png)<br>**AI assistant**: answers grounded in live telemetry | |
+
+Screenshots are from a Jetson Orin Nano running the default local model.
+Hostnames and attached-device names are masked.
 
 ## Requirements
 
