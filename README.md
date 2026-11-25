@@ -32,11 +32,11 @@ The default `AI_BACKEND=ollama` uses an OpenAI-compatible endpoint at
 `AI_BACKEND=openai` and `OPENAI_API_KEY`. Other options are `codex` (Codex CLI,
 with local reports as a fallback) and `local` (telemetry-based reports only).
 
-To build the default `jetson-spark` model for Ollama from the bundled
-`Modelfile`:
+The default model is `nemotron-3-nano:4b` (the 30B variant needs far more RAM
+than this device has):
 
 ```sh
-ollama create jetson-spark -f Modelfile
+ollama pull nemotron-3-nano:4b
 ```
 
 ## Tests

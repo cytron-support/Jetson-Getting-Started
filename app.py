@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
+import atexit
 import glob
 import json
 import os
 import platform
 import re
 import shutil
+import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -17,6 +20,19 @@ from flask import Flask, jsonify, request, send_from_directory
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 app = Flask(__name__, static_folder=STATIC_DIR)
+
+JETSON_SCOPE_PROMPT = (
+    "You are the NVIDIA Jetson Assistant for this device: a concise, professional hardware and "
+    "systems engineer. Answer questions about NVIDIA Jetson hardware, JetPack/L4T, CPU/GPU/memory/"
+    "thermal/power/storage/network diagnostics, and electronics (GPIO, I2C, SPI, UART, PWM, power "
+    "rails, sensors). Questions about this device's health, temperatures, performance or the live "
+    "telemetry below are ALWAYS in scope. Ground answers in the telemetry, give specific values, "
+    "and keep replies short and well structured. "
+    "Only if a question is clearly unrelated to Jetson, embedded systems or electronics (for example "
+    "cooking, politics or general chit-chat), reply ONLY with: "
+    "'Out of scope. I only answer questions about NVIDIA Jetson hardware, electronics, embedded engineering, and troubleshooting for this system.'"
+)
+
 
 # AI Backend Configuration ("ollama", "openai", "codex", or "local")
 AI_BACKEND = os.getenv("AI_BACKEND", "ollama").lower()
@@ -30,9 +46,14 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", _DEFAULT_BASE_URL)
 _DEFAULT_MODEL = (
     "gpt-4o-mini"
     if ("api.openai.com" in OPENAI_BASE_URL and OPENAI_API_KEY)
-    else "jetson-spark"
+    else "nemotron-3-nano:4b"
 )
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", _DEFAULT_MODEL)
+
+# Token budget shown in the chat usage bar. The web UI auto-resets the
+# conversation when it fills, so the assistant never runs out of room.
+CHAT_CONTEXT_LIMIT = int(os.getenv("CHAT_CONTEXT_LIMIT", "8192"))
+_usage = threading.local()
 
 CODEX_BIN = os.getenv("CODEX_BIN", "codex")
 CODEX_SANDBOX = os.getenv("CODEX_SANDBOX", "read-only")
@@ -725,6 +746,7 @@ def call_openai(messages):
     except ValueError as e:
         raise RuntimeError(f"LLM endpoint {OPENAI_BASE_URL} returned invalid JSON") from e
 
+    _usage.value = data.get("usage") if isinstance(data.get("usage"), dict) else None
     try:
         content = data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as e:
@@ -1073,7 +1095,18 @@ def call_local(messages):
     )
 
 
+def _usage_payload(messages, answer):
+    """Token usage for the last call; falls back to a ~4 chars/token estimate."""
+    u = getattr(_usage, "value", None) or {}
+    used = u.get("total_tokens")
+    if not used:
+        chars = sum(len(str(m.get("content", ""))) for m in messages) + len(answer or "")
+        used = chars // 4
+    return {"used": int(used), "limit": CHAT_CONTEXT_LIMIT}
+
+
 def ask_ai(messages):
+    _usage.value = None
     if AI_BACKEND in ("ollama", "openai"):
         return call_openai(messages)
     if AI_BACKEND == "codex":
@@ -1087,7 +1120,7 @@ def ask_ai(messages):
     return call_local(messages)
 
 
-MAX_HISTORY_MESSAGES = 20
+MAX_HISTORY_MESSAGES = int(os.getenv("MAX_HISTORY_MESSAGES", "4"))
 MAX_MESSAGE_CHARS = 8000
 ALLOWED_ROLES = ("user", "assistant")
 
@@ -1133,6 +1166,15 @@ def api_scan():
     })
 
 
+def _compact_telemetry(s, include_pins=False):
+    compact = dict(s)
+    gpio_obj = dict(s.get("gpio") or {})
+    if not include_pins:
+        gpio_obj.pop("pins", None)
+    compact["gpio"] = gpio_obj
+    return json.dumps(compact, separators=(",", ":"))
+
+
 @app.route("/api/diagnose", methods=["POST", "GET"])
 def api_diagnose():
     try:
@@ -1141,19 +1183,20 @@ def api_diagnose():
             {
                 "role": "system",
                 "content": (
-                    f"{JETSON_AGENT_SKILL}\n\n"
+                    f"{JETSON_SCOPE_PROMPT}\n\n"
                     "Diagnose compute, thermals, memory, storage, power, all 4 USB ports, "
-                    "Gigabit Ethernet, DisplayPort, and all 40 GPIO header pins using this telemetry JSON:\n"
-                    f"{json.dumps(s)}"
+                    "Gigabit Ethernet, DisplayPort, and 40-pin GPIO status using this telemetry JSON:\n"
+                    f"{_compact_telemetry(s, include_pins=False)}"
                 ),
             },
             {
                 "role": "user",
-                "content": "Diagnose this Jetson now, including all 4 USB ports, Ethernet, DisplayPort, and all 40 GPIO pins.",
+                "content": "Diagnose this Jetson now, including CPU, GPU, top processes, USB, Ethernet, DisplayPort, and GPIO.",
             },
         ]
         ans = ask_ai(messages)
-        return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans})
+        return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans,
+                        "usage": _usage_payload(messages, ans)})
     except Exception as e:
         return jsonify({"error": f"AI backend error: {e}"}), 500
 
@@ -1194,29 +1237,397 @@ def api_chat():
     if any(len(message["content"]) > MAX_MESSAGE_CHARS for message in history):
         return jsonify({"error": f"Message content exceeds {MAX_MESSAGE_CHARS} characters"}), 400
 
+    # Only the most recent turns are sent: keeps the small local model's context short.
     history = [
         {"role": message["role"], "content": message["content"]}
         for message in history[-MAX_HISTORY_MESSAGES:]
     ]
     if history[-1]["role"] != "user":
         return jsonify({"error": "The last message must come from the user"}), 400
+    trimmed_history = history
 
     try:
         s = snapshot()
+        last_text = " ".join(str(m.get("content", "")) for m in trimmed_history[-2:]).lower()
+        need_pins = any(k in last_text for k in ("gpio", "pin", "header", "j12", "i2c", "spi", "uart", "pwm"))
         messages = [
             {
                 "role": "system",
                 "content": (
-                    f"{JETSON_AGENT_SKILL}\n\n"
-                    f"Live Jetson telemetry JSON:\n{json.dumps(s)}"
+                    f"{JETSON_SCOPE_PROMPT}\n\n"
+                    f"Live Jetson telemetry JSON:\n{_compact_telemetry(s, include_pins=need_pins)}"
                 ),
             }
-        ] + history
+        ] + trimmed_history
         ans = ask_ai(messages)
-        return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans})
+        return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans,
+                        "usage": _usage_payload(messages, ans)})
     except Exception as e:
         return jsonify({"error": f"AI backend error: {e}"}), 500
 
 
+# ---------------------------------------------------------------------------
+# PCB / carrier-board diagnosis
+# ---------------------------------------------------------------------------
+_PCB_ERR_RE = re.compile(
+    r"pcie|aer:|i2c|regulator|over-?current|overcurrent|brown-?out|under-?volt|"
+    r"nvme|thermal|throttl|tegra-pmc|ina3221|reset high-speed|device descriptor read",
+    re.I,
+)
+_PCB_CRIT_RE = re.compile(r"uncorrect|fatal|over-?current|overcurrent|brown-?out|under-?volt|critical", re.I)
+_PCI_SPEED = {"2.5": 1, "5.0": 2, "8.0": 3, "16.0": 4, "32.0": 5}
+
+
+def _pci_links():
+    """Endpoint PCIe devices with negotiated vs. maximum link speed/width."""
+    out = []
+    lspci = {}
+    for line in run(["lspci"], timeout=2).splitlines():
+        addr, _, desc = line.partition(" ")
+        lspci[addr] = desc
+    for dev in sorted(glob.glob("/sys/bus/pci/devices/*")):
+        addr = os.path.basename(dev)
+        short = addr.split(":", 1)[-1] if addr.count(":") == 2 else addr
+        desc = lspci.get(short) or lspci.get(addr) or "PCIe device"
+        if "bridge" in desc.lower():
+            continue
+        cur_s = read_file(os.path.join(dev, "current_link_speed")).split()[0:1]
+        max_s = read_file(os.path.join(dev, "max_link_speed")).split()[0:1]
+        cur_w = read_file(os.path.join(dev, "current_link_width"))
+        max_w = read_file(os.path.join(dev, "max_link_width"))
+        out.append({
+            "addr": addr,
+            "name": desc.split(": ", 1)[-1][:60],
+            "speed": cur_s[0] if cur_s else "?",
+            "max_speed": max_s[0] if max_s else "?",
+            "width": cur_w or "?",
+            "max_width": max_w or "?",
+        })
+    return out
+
+
+def _nvme_temp():
+    for p in glob.glob("/sys/class/nvme/nvme*/hwmon*/temp1_input"):
+        raw = read_file(p)
+        if raw.lstrip("-").isdigit():
+            return round(int(raw) / 1000.0, 1)
+    return None
+
+
+def _pcb_report():
+    checks = []
+
+    def add(cid, name, status, detail):
+        checks.append({"id": cid, "name": name, "status": status, "detail": detail})
+
+    # Board identity
+    model = read_file("/proc/device-tree/model").replace("\x00", "") or "unknown"
+    add("board", "Board identity", "ok" if "jetson" in model.lower() else "warn", model)
+
+    # Power input + INA3221 rails
+    rails, pwr = _power_rails()
+    if not rails:
+        add("power", "Power rails (INA3221)", "warn", "INA3221 monitor not readable — cannot verify input rails")
+    else:
+        txt = " · ".join(f"{k} {v:.2f} W" for k, v in rails.items())
+        st = "crit" if pwr and pwr >= 30 else "warn" if pwr and pwr >= 24 else "ok"
+        add("power", "Power rails (INA3221)", st, txt)
+
+    # Thermal sensors
+    zones, tmax, _, _ = _temps()
+    total = len(glob.glob("/sys/devices/virtual/thermal/thermal_zone*"))
+    if not zones:
+        add("thermal", "Board thermal sensors", "crit", "No thermal zones readable")
+    else:
+        hot = max(zones, key=zones.get)
+        st = "crit" if tmax >= 85 else "warn" if tmax >= 70 else "ok"
+        add("thermal", "Board thermal sensors", st, f"{len(zones)}/{total} zones readable · hottest {hot} {tmax:.1f}°C")
+
+    # PCIe links
+    links = _pci_links()
+    if not links:
+        add("pcie", "PCIe lanes", "warn", "No PCIe endpoints enumerated (M.2 / NIC / Wi-Fi)")
+    for lk in links:
+        down = (
+            _PCI_SPEED.get(lk["speed"], 0) < _PCI_SPEED.get(lk["max_speed"], 0)
+            or (lk["width"].isdigit() and lk["max_width"].isdigit() and int(lk["width"]) < int(lk["max_width"]))
+        )
+        add(
+            "pcie", f"PCIe · {lk['name']}", "warn" if down else "ok",
+            f"{lk['speed']} GT/s x{lk['width']} (max {lk['max_speed']} GT/s x{lk['max_width']})"
+            + (" — link trained below capability" if down else ""),
+        )
+
+    # NVMe temperature
+    nt = _nvme_temp()
+    if nt is not None:
+        add("nvme", "M.2 NVMe temperature", "crit" if nt >= 80 else "warn" if nt >= 70 else "ok", f"{nt:.1f}°C")
+
+    # I2C buses on the carrier
+    buses = run(["i2cdetect", "-l"], timeout=2).splitlines()
+    nodes = sorted(glob.glob("/dev/i2c-*"))
+    add("i2c", "I2C buses", "ok" if nodes else "warn",
+        f"{len(nodes)} bus nodes · {len(buses)} adapters registered" if nodes else "No /dev/i2c-* nodes found")
+
+    # Connector subsystems
+    for cid, label, fn in (("usb", "USB-A ports", _usb_ports), ("eth", "Ethernet PHY", _ethernet_info),
+                           ("dp", "DisplayPort", _displayport_info), ("gpio", "40-pin GPIO header", _gpio_info)):
+        try:
+            info = fn() or {}
+            st = {"crit": "crit", "critical": "crit", "error": "crit", "warn": "warn", "warning": "warn"}.get(
+                str(info.get("status", "ok")).lower(), "ok")
+            add(cid, label, st, str(info.get("summary") or info.get("status") or "OK")[:120])
+        except Exception as exc:  # keep the report usable if one probe fails
+            add(cid, label, "warn", f"probe failed: {exc}")
+
+    # SoC over-current protection (hardware throttling when current spikes)
+    oc = _oc_events()
+    if oc is not None:
+        add("oc", "SoC over-current events", "warn" if oc > 0 else "ok",
+            f"{oc} throttle events since boot (protective hardware throttling; frequent events point to a weak power supply)" if oc
+            else "None since boot")
+
+    # Kernel log: board-level hardware faults
+    log = run(["journalctl", "-k", "-b", "-p", "4", "--no-pager", "-n", "300"], timeout=3)
+    hits = [l for l in log.splitlines() if _PCB_ERR_RE.search(l) and "oom" not in l.lower()]
+    crit_hit = any(_PCB_CRIT_RE.search(l) for l in hits)
+    add("kernel", "Kernel hardware faults", "crit" if crit_hit else "warn" if hits else "ok",
+        f"{len(hits)} board-related warnings this boot" if hits else "No PCIe / I2C / regulator / over-current errors")
+
+    crit = sum(1 for c in checks if c["status"] == "crit")
+    warn = sum(1 for c in checks if c["status"] == "warn")
+    score = max(0, 100 - crit * 30 - warn * 10)
+    return {
+        "score": score,
+        "status": "crit" if crit else "warn" if warn else "ok",
+        "crit": crit,
+        "warn": warn,
+        "checks": checks,
+        "log": [l[-200:] for l in hits[-6:]],
+        "ts": int(time.time()),
+    }
+
+
+@app.route("/api/pcb", methods=["GET", "POST"])
+def api_pcb():
+    try:
+        return jsonify(_pcb_report())
+    except Exception as e:
+        return jsonify({"error": f"PCB diagnosis failed: {e}"}), 500
+
+
+# ---------------------------------------------------------------------------
+# Stress test (CPU via stress-ng, GPU via a tiny CUDA burn kernel)
+# ---------------------------------------------------------------------------
+STRESS_MAX_TEMP = float(os.getenv("STRESS_MAX_TEMP", "88"))      # auto-stop above this (°C)
+STRESS_MAX_SECONDS = int(os.getenv("STRESS_MAX_SECONDS", "1800"))  # hard cap per run
+STRESS_DEFAULT_SECONDS = 300
+_STRESS_DIR = os.path.join(os.path.expanduser("~"), ".cache", "macmini-stress")
+_NVCC = "/usr/local/cuda/bin/nvcc"
+_GPU_BURN_SRC = r"""
+#include <cstdio>
+#include <csignal>
+#include <cuda_runtime.h>
+static volatile sig_atomic_t stop_flag = 0;
+static void on_sig(int) { stop_flag = 1; }
+__global__ void burn(float *a, int n, int iters) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= n) return;
+  float x = a[i], y = 1.0001f;
+  for (int k = 0; k < iters; ++k) { x = fmaf(x, y, 0.0001f); y = fmaf(y, x, 0.0002f); x = sinf(x) * 0.5f + x; }
+  a[i] = x + y;
+}
+int main() {
+  signal(SIGTERM, on_sig); signal(SIGINT, on_sig);
+  int n = 1 << 20; float *d;
+  if (cudaMalloc(&d, n * sizeof(float)) != cudaSuccess) { fprintf(stderr, "cudaMalloc failed\n"); return 2; }
+  cudaMemset(d, 0, n * sizeof(float));
+  while (!stop_flag) { burn<<<(n + 255) / 256, 256>>>(d, n, 4000); if (cudaDeviceSynchronize() != cudaSuccess) return 3; }
+  cudaFree(d); return 0;
+}
+"""
+STRESS_MAX_OC_EVENTS = int(os.getenv("STRESS_MAX_OC_EVENTS", "25"))  # new over-current events tolerated per run
+_stress_lock = threading.Lock()
+_stress = {"oc_base": 0, "procs": [], "mode": None, "started": 0.0, "deadline": 0.0, "reason": "", "watchdog": False}
+
+
+def _oc_events():
+    """Total SoC over-current throttle events since boot (Tegra soctherm_oc counters)."""
+    total = None
+    for hw in glob.glob("/sys/class/hwmon/hwmon*"):
+        if read_file(os.path.join(hw, "name")) != "soctherm_oc":
+            continue
+        for f in glob.glob(os.path.join(hw, "oc*_event_cnt")):
+            v = read_file(f)
+            if v.isdigit():
+                total = (total or 0) + int(v)
+    return total
+
+
+def _gpu_burn_binary():
+    """Return the path of the compiled CUDA burner, compiling it on first use (or None)."""
+    exe = os.path.join(_STRESS_DIR, "gpu_burn")
+    if os.path.isfile(exe):
+        return exe
+    if not os.path.isfile(_NVCC):
+        return None
+    try:
+        os.makedirs(_STRESS_DIR, exist_ok=True)
+        src = os.path.join(_STRESS_DIR, "gpu_burn.cu")
+        with open(src, "w") as f:
+            f.write(_GPU_BURN_SRC)
+        subprocess.run([_NVCC, "-O2", "-arch=sm_87", src, "-o", exe], check=True, timeout=120,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return exe
+    except Exception as exc:
+        app.logger.warning("GPU burner build failed: %s", exc)
+        return None
+
+
+def _spawn(cmd):
+    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _stress_kill_locked(reason):
+    for pr in _stress["procs"]:
+        try:
+            os.killpg(pr.pid, signal.SIGTERM)
+        except Exception:
+            pass
+    deadline = time.time() + 3
+    for pr in _stress["procs"]:
+        try:
+            pr.wait(timeout=max(0.1, deadline - time.time()))
+        except Exception:
+            try:
+                os.killpg(pr.pid, signal.SIGKILL)
+            except Exception:
+                pass
+    _stress["procs"] = []
+    _stress["mode"] = None
+    _stress["reason"] = reason
+
+
+def _stress_watchdog():
+    while True:
+        time.sleep(1.0)
+        with _stress_lock:
+            if not _stress["procs"]:
+                _stress["watchdog"] = False
+                return
+            _, tmax, _, _ = _temps()
+            if time.time() >= _stress["deadline"]:
+                _stress_kill_locked("completed")
+            elif (_oc_events() or 0) - _stress["oc_base"] >= STRESS_MAX_OC_EVENTS:
+                _stress_kill_locked("over-current protection triggered - the power supply may be too weak; test stopped to protect the board")
+            elif tmax is not None and tmax >= STRESS_MAX_TEMP:
+                _stress_kill_locked(f"temperature limit reached ({tmax:.0f}°C ≥ {STRESS_MAX_TEMP:.0f}°C)")
+            elif any(pr.poll() is not None for pr in _stress["procs"]):
+                _stress_kill_locked("a stress worker exited unexpectedly")
+
+
+def _stress_status():
+    with _stress_lock:
+        active = bool(_stress["procs"])
+        _, tmax, _, _ = _temps()
+        now = time.time()
+        return {
+            "active": active,
+            "mode": _stress["mode"],
+            "elapsed": int(now - _stress["started"]) if active else 0,
+            "remaining": max(0, int(_stress["deadline"] - now)) if active else 0,
+            "reason": "" if active else _stress["reason"],
+            "tmax": tmax,
+            "max_temp": STRESS_MAX_TEMP,
+            "cpu_count": os.cpu_count() or 1,
+            "gpu_available": os.path.isfile(os.path.join(_STRESS_DIR, "gpu_burn")) or os.path.isfile(_NVCC),
+            "cpu_tool": "stress-ng" if shutil.which("stress-ng") else "python",
+        }
+
+
+def _stress_start(mode, seconds):
+    with _stress_lock:
+        if _stress["procs"]:
+            return None
+        _, tmax, _, _ = _temps()
+        if tmax is not None and tmax >= STRESS_MAX_TEMP - 5:
+            return f"Board is already at {tmax:.0f}°C — let it cool below {STRESS_MAX_TEMP - 5:.0f}°C first."
+        procs = []
+        try:
+            if mode in ("cpu", "both"):
+                n = os.cpu_count() or 1
+                if shutil.which("stress-ng"):
+                    procs.append(_spawn(["nice", "-n", "5", "stress-ng", "--cpu", str(n),
+                                         "--cpu-method", "matrixprod", "--timeout", f"{seconds}s"]))
+                else:
+                    for _ in range(n):
+                        procs.append(_spawn(["nice", "-n", "5", sys.executable, "-c", "while True: pass"]))
+            if mode in ("gpu", "both"):
+                exe = _gpu_burn_binary()
+                if exe:
+                    procs.append(_spawn(["timeout", str(seconds + 5), exe]))
+                elif mode == "gpu":
+                    return "GPU stress unavailable (CUDA toolkit / nvcc not found)."
+        except Exception as exc:
+            for pr in procs:
+                try:
+                    os.killpg(pr.pid, signal.SIGKILL)
+                except Exception:
+                    pass
+            return f"Could not start stress workers: {exc}"
+        if not procs:
+            return "Nothing to run for the selected mode."
+        _stress.update(oc_base=_oc_events() or 0, procs=procs, mode=mode, started=time.time(), deadline=time.time() + seconds, reason="")
+        if not _stress["watchdog"]:
+            _stress["watchdog"] = True
+            threading.Thread(target=_stress_watchdog, daemon=True).start()
+    return None
+
+
+def _stress_stop_all():
+    with _stress_lock:
+        if _stress["procs"]:
+            _stress_kill_locked("stopped by user")
+
+
+atexit.register(_stress_stop_all)
+
+
+def _same_origin():
+    origin = request.headers.get("Origin")
+    return not origin or origin.split("://", 1)[-1] == request.host
+
+
+@app.route("/api/stress", methods=["GET", "POST"])
+def api_stress():
+    if request.method == "GET":
+        return jsonify(_stress_status())
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    action = body.get("action")
+    if action == "stop":
+        _stress_stop_all()
+    elif action == "start":
+        mode = body.get("mode", "both")
+        if mode not in ("cpu", "gpu", "both"):
+            return jsonify({"error": "mode must be cpu, gpu or both"}), 400
+        try:
+            seconds = int(body.get("seconds", STRESS_DEFAULT_SECONDS))
+        except (TypeError, ValueError):
+            return jsonify({"error": "seconds must be an integer"}), 400
+        seconds = max(10, min(seconds, STRESS_MAX_SECONDS))
+        err = _stress_start(mode, seconds)
+        if err:
+            return jsonify({"error": err, **_stress_status()}), 409
+    else:
+        return jsonify({"error": "action must be start or stop"}), 400
+    return jsonify(_stress_status())
+
+
 if __name__ == "__main__":
+    # Make sure stress workers never outlive the server (systemd stop / restart sends SIGTERM).
+    signal.signal(signal.SIGTERM, lambda *_: (_stress_stop_all(), sys.exit(0)))
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=False)

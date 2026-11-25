@@ -9,35 +9,69 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   /* ==========================================================================
-     1. BALANCED, EYE-FRIENDLY THEME TOKENS
+     1. NVIDIA THEME SYSTEM — 6 variants (Light, Dark, Charcoal, Midnight,
+        Emerald, Blueprint). Light is the :root default.
      ========================================================================== */
-  :root {
-    --stage-bg: radial-gradient(circle at 50% 44%, #cfd7e0 0%, #bcc6d2 100%);
-    --bg: #c6cfd9;
-    --sidebar-bg: #e2e8ef;
-    --card: #eef2f6;
-    --card-elev: #f5f8fb;
-    --glass: rgba(238, 242, 246, 0.88);
-    --glass-solid: rgba(242, 246, 250, 0.96);
-    --border: #b5c1ce;
-    --border-soft: rgba(21, 28, 36, 0.11);
-    --ink: #151c24;
-    --mute: #435160;
-    --subtle: rgba(21, 28, 36, 0.06);
+  :root, body.theme-light {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+    color-scheme: light;
+    --stage-bg: radial-gradient(circle at 50% 44%, #ffffff 0%, #e4e7ea 100%);
+    --bg: #eceff1;
+    --sidebar-bg: #f5f6f7;
+    --card: #ffffff;
+    --card-elev: #f3f5f6;
+    --glass: rgba(255, 255, 255, 0.90);
+    --glass-solid: rgba(255, 255, 255, 0.98);
+    --border: #cfd5da;
+    --border-soft: rgba(26, 26, 26, 0.10);
+    --ink: #1a1a1a;
+    --mute: #55606a;
+    --subtle: rgba(26, 26, 26, 0.05);
     --nv: #4b7800;
     --nv-bright: #76b900;
-    --nv-soft: rgba(75, 120, 0, 0.2);
-    --accent: #1d63b8;
-    --accent-soft: rgba(29, 99, 184, 0.13);
-    --ok: #0b875b;
-    --warn: #c27803;
-    --bad: #c82829;
-    --shadow: 0 12px 30px -8px rgba(15, 25, 38, 0.18), 0 2px 6px rgba(15, 25, 38, 0.07);
-    --chart-grid: rgba(21, 28, 36, 0.10);
-    --chart-tick: #435160;
+    --nv-soft: rgba(118, 185, 0, 0.16);
+    --on-nv: #0b1400;
+    --accent: #0a6ebd;
+    --accent-soft: rgba(10, 110, 189, 0.12);
+    --ok: #3f8f00;
+    --warn: #b36b00;
+    --bad: #c62828;
+    --shadow: 0 10px 28px -8px rgba(20, 28, 34, 0.18), 0 1px 3px rgba(20, 28, 34, 0.08);
+    --chart-grid: rgba(26, 26, 26, 0.09);
+    --chart-tick: #55606a;
+  }
+
+  body.theme-dark {
+    color-scheme: dark;
+    --stage-bg: radial-gradient(circle at 50% 44%, #1c2024 0%, #0a0b0c 100%);
+    --bg: #0a0b0c;
+    --sidebar-bg: #0f1112;
+    --card: #15181a;
+    --card-elev: #1c2023;
+    --glass: rgba(18, 21, 23, 0.88);
+    --glass-solid: rgba(20, 23, 25, 0.97);
+    --border: #2a2f33;
+    --border-soft: rgba(241, 243, 244, 0.09);
+    --ink: #f1f3f4;
+    --mute: #98a3ab;
+    --subtle: rgba(241, 243, 244, 0.06);
+    --nv: #76b900;
+    --nv-bright: #8ed000;
+    --nv-soft: rgba(118, 185, 0, 0.18);
+    --on-nv: #0b1400;
+    --accent: #3fb8f5;
+    --accent-soft: rgba(63, 184, 245, 0.16);
+    --ok: #76b900;
+    --warn: #f5a524;
+    --bad: #f25c5c;
+    --shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --chart-grid: rgba(241, 243, 244, 0.09);
+    --chart-tick: #98a3ab;
   }
 
   body.theme-charcoal {
+    color-scheme: dark;
     --stage-bg: radial-gradient(circle at 50% 44%, #2d3642 0%, #212832 100%);
     --bg: #252d38;
     --sidebar-bg: #28313d;
@@ -53,6 +87,7 @@
     --nv: #76b900;
     --nv-bright: #8ed000;
     --nv-soft: rgba(118, 185, 0, 0.24);
+    --on-nv: #0b1400;
     --accent: #38bdf8;
     --accent-soft: rgba(56, 189, 248, 0.18);
     --ok: #22c58b;
@@ -63,7 +98,64 @@
     --chart-tick: #a7b6c7;
   }
 
+  body.theme-midnight {
+    color-scheme: dark;
+    --stage-bg: radial-gradient(circle at 50% 44%, #131c33 0%, #060910 100%);
+    --bg: #060910;
+    --sidebar-bg: #0a0f1c;
+    --card: #101728;
+    --card-elev: #172038;
+    --glass: rgba(12, 18, 33, 0.88);
+    --glass-solid: rgba(14, 21, 38, 0.97);
+    --border: #222e4a;
+    --border-soft: rgba(226, 234, 252, 0.10);
+    --ink: #e8eefc;
+    --mute: #8c9bbb;
+    --subtle: rgba(226, 234, 252, 0.06);
+    --nv: #76b900;
+    --nv-bright: #8ed000;
+    --nv-soft: rgba(118, 185, 0, 0.20);
+    --on-nv: #0b1400;
+    --accent: #5aa9ff;
+    --accent-soft: rgba(90, 169, 255, 0.16);
+    --ok: #76b900;
+    --warn: #f5a524;
+    --bad: #f25c5c;
+    --shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.45);
+    --chart-grid: rgba(226, 234, 252, 0.09);
+    --chart-tick: #8c9bbb;
+  }
+
+  body.theme-emerald {
+    color-scheme: dark;
+    --stage-bg: radial-gradient(circle at 50% 44%, #12291a 0%, #050d08 100%);
+    --bg: #050d08;
+    --sidebar-bg: #08130c;
+    --card: #0e1c13;
+    --card-elev: #14271b;
+    --glass: rgba(9, 20, 13, 0.88);
+    --glass-solid: rgba(11, 24, 16, 0.97);
+    --border: #1f3a28;
+    --border-soft: rgba(226, 246, 232, 0.10);
+    --ink: #e6f6ec;
+    --mute: #8aa897;
+    --subtle: rgba(226, 246, 232, 0.06);
+    --nv: #8ed000;
+    --nv-bright: #a3e635;
+    --nv-soft: rgba(142, 208, 0, 0.20);
+    --on-nv: #0b1400;
+    --accent: #2dd4bf;
+    --accent-soft: rgba(45, 212, 191, 0.16);
+    --ok: #8ed000;
+    --warn: #f5b942;
+    --bad: #f26d6d;
+    --shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.45);
+    --chart-grid: rgba(226, 246, 232, 0.09);
+    --chart-tick: #8aa897;
+  }
+
   body.theme-cad {
+    color-scheme: dark;
     --stage-bg: radial-gradient(circle at 50% 44%, #2a4059 0%, #203349 100%);
     --bg: #24384f;
     --sidebar-bg: #21344a;
@@ -79,6 +171,7 @@
     --nv: #76b900;
     --nv-bright: #8ed000;
     --nv-soft: rgba(118, 185, 0, 0.24);
+    --on-nv: #0b1400;
     --accent: #38bdf8;
     --accent-soft: rgba(56, 189, 248, 0.20);
     --ok: #34d399;
@@ -98,13 +191,16 @@
     font-variant-numeric: tabular-nums;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 425px;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.4s ease, color 0.4s ease, grid-template-columns 0.45s var(--ease);
   }
   body.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr) 0px;
   }
   body.sidebar-collapsed aside#sidebar {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   .mono { font-family: 'JetBrains Mono', monospace; }
@@ -980,6 +1076,257 @@
   }
 
   /* ==========================================================================
+     7b. NVIDIA REFINEMENT LAYER — squarer geometry, green accents, uppercase
+         micro-typography. Overrides earlier component radii/borders.
+     ========================================================================== */
+  ::selection { background: var(--nv-bright); color: #0b1400; }
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  body { letter-spacing: 0.002em; -webkit-font-smoothing: antialiased; }
+
+  .glass { border-radius: 4px !important; border-color: var(--border); }
+  .hud-top { border-left: 3px solid var(--nv-bright); }
+  .hud-eyebrow, .toolbar-label, .dock-group-tag {
+    letter-spacing: 0.12em;
+    color: var(--nv);
+  }
+  .hud-top h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.005em; text-transform: uppercase; }
+  .score-num { color: var(--nv); }
+  .conn-badge, .badge, #dStat, .exp-step, .collapse-btn { border-radius: 2px; }
+  .conn-badge { text-transform: uppercase; letter-spacing: 0.06em; }
+
+  button, select { border-radius: 3px; }
+  .tbtn, .dock-pill-btn, .cam-btn, .ctrl-group, .slider-wrap, .seg, .seg button, .close-x {
+    border-radius: 3px;
+  }
+  .tbtn { text-transform: uppercase; letter-spacing: 0.05em; font-size: 10.5px; }
+  .tbtn:hover, .dock-pill-btn:hover, .cam-btn:hover { border-color: var(--nv); color: var(--ink); }
+  .tbtn[aria-pressed="true"], .dock-pill-btn[aria-pressed="true"] {
+    background: var(--nv-soft);
+    border-color: var(--nv);
+    color: var(--ink);
+  }
+  .tbtn.master-btn { background: transparent; border-color: var(--border); color: var(--mute); }
+  .tbtn.master-btn:hover { border-color: var(--nv); color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--nv-bright); color: #0b1400; box-shadow: none; }
+  .btn-primary {
+    background: var(--nv-bright);
+    border-color: var(--nv-bright);
+    color: #0b1400;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 11.5px;
+    padding: 6px 14px;
+  }
+  .btn-primary:hover { background: var(--nv-bright); filter: brightness(1.1); box-shadow: 0 0 0 3px var(--nv-soft); }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--nv-bright); outline-offset: 2px; }
+  .ctrl-group select option { background: var(--card); color: var(--ink); }
+  input[type="range"]::-webkit-slider-thumb {
+    border-radius: 2px;
+    background: var(--nv-bright);
+    border: 2px solid var(--card);
+  }
+  input[type="range"]::-moz-range-thumb { border-radius: 2px; background: var(--nv-bright); border: 2px solid var(--card); }
+
+  .pin-label { border-radius: 3px; border-width: 1px; }
+  #toast { border-radius: 3px; border: 1px solid var(--nv); border-left: 3px solid var(--nv-bright); }
+
+  aside#sidebar { padding: 18px 16px 36px; }
+  .card {
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--nv-bright);
+    box-shadow: var(--shadow);
+  }
+  #rep { border: 1px solid var(--nv); border-top: 2px solid var(--nv-bright); box-shadow: 0 8px 22px -6px var(--nv-soft); }
+  h2 {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h2::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--nv-bright);
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+  .badge.nv { background: var(--nv-soft); border-color: var(--nv); color: var(--nv); }
+  #plist button { border-radius: 3px; border-color: var(--border-soft); }
+  #plist button:hover { border-color: var(--nv); background: var(--nv-soft); }
+  #plist button[aria-current="true"] { border-color: var(--nv-bright); box-shadow: inset 3px 0 0 var(--nv-bright); }
+  .part-swatch, .gpio-num, .gpio-pin, .gpio-grid-40, .usb-card, .rail-chip, #dSpec { border-radius: 3px; }
+  .bar-track { border-radius: 2px; height: 6px; }
+  .bar-fill { border-radius: 2px; }
+  .gpio-pin.active { border-color: var(--nv-bright); }
+  .usb-card.active { border-color: var(--nv-bright); }
+  .usb-card-spd { color: var(--nv); }
+  .kv dt { text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.06em; padding-top: 1px; }
+
+  /* ---- Smooth motion ---- */
+  html { scroll-behavior: smooth; }
+  body, #stage, .card, aside#sidebar, .glass, .badge, .tbtn, .dock-pill-btn, .ctrl-group,
+  .slider-wrap, .seg, .cam-btn, #plist button, .gpio-pin, .usb-card, .rail-chip, .conn-badge {
+    transition: background-color 0.4s var(--ease), border-color 0.3s var(--ease), color 0.3s var(--ease),
+                box-shadow 0.35s var(--ease), opacity 0.35s var(--ease), transform 0.35s var(--ease);
+  }
+  button, select { transition: background-color 0.22s var(--ease), border-color 0.22s var(--ease), color 0.22s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease), filter 0.2s var(--ease); }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  .tbtn:hover, .dock-pill-btn:hover, .cam-btn:hover { transform: translateY(-1px); }
+  aside#sidebar { transition: opacity 0.35s var(--ease), visibility 0.35s; }
+  .bar-fill { transition: width 0.7s var(--ease), background-color 0.4s ease; }
+  .dock { transition: padding 0.3s var(--ease), gap 0.3s var(--ease), opacity 0.3s var(--ease); }
+  .dock-body { animation: fadeUp 0.35s var(--ease) both; }
+  #plist button { transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.3s var(--ease), transform 0.25s var(--ease); }
+  #plist button:hover { transform: translateX(2px); }
+  .hud-top, .popup-toolbar, .dock { animation: fadeUp 0.7s var(--ease) both; }
+  .popup-toolbar { animation-delay: 0.08s; }
+  .dock { animation-name: dockIn; animation-delay: 0.16s; }
+  aside#sidebar > .card { animation: fadeUp 0.6s var(--ease) both; }
+  aside#sidebar > .card:nth-child(1) { animation-delay: 0.10s; }
+  aside#sidebar > .card:nth-child(2) { animation-delay: 0.16s; }
+  aside#sidebar > .card:nth-child(3) { animation-delay: 0.22s; }
+  aside#sidebar > .card:nth-child(4) { animation-delay: 0.28s; }
+  aside#sidebar > .card:nth-child(5) { animation-delay: 0.34s; }
+  aside#sidebar > .card:nth-child(n+6) { animation-delay: 0.40s; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes dockIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  #jaiPanel.open { animation: jaiIn 0.3s var(--ease) both; transform-origin: bottom right; }
+  @keyframes jaiIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+  .jai-msg { animation: msgIn 0.32s var(--ease) both; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  }
+
+  .pcb-row {
+    display: grid;
+    grid-template-columns: 9px 1fr;
+    gap: 4px 10px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--border);
+    animation: fadeUp 0.4s var(--ease) both;
+  }
+  .pcb-row:last-child { border-bottom: none; }
+  .pcb-list.static .pcb-row { animation: none; }
+  .pcb-dot { width: 8px; height: 8px; border-radius: 1px; margin-top: 4px; background: var(--ok); }
+  .pcb-row.warn .pcb-dot { background: var(--warn); }
+  .pcb-row.crit .pcb-dot { background: var(--bad); }
+  .pcb-name { font-size: 12px; font-weight: 600; }
+  .pcb-detail { grid-column: 2; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--mute); word-break: break-word; }
+  .pcb-row.warn .pcb-detail { color: var(--warn); }
+  .pcb-row.crit .pcb-detail { color: var(--bad); }
+  .pcb-log {
+    margin: 10px 0 0; padding: 8px 10px; max-height: 120px; overflow: auto;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.5;
+    color: var(--mute); background: var(--card-elev); border: 1px solid var(--border-soft); border-radius: 3px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dock-bar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .mode-tools { justify-content: flex-start; }
+  .mode-tools .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; animation: fadeUp 0.3s var(--ease) both; }
+  .mode-tools [hidden] { display: none !important; }
+  .thermal-legend {
+    position: absolute; left: 16px; bottom: 16px; z-index: 12; width: 190px;
+    padding: 9px 11px 7px; border-radius: 4px;
+  }
+  .tl-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); margin-bottom: 6px; }
+  .tl-head b { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0; color: var(--ink); }
+  .tl-bar { position: relative; height: 8px; border-radius: 2px; background: linear-gradient(90deg, hsl(210 82% 44%), hsl(150 82% 44%), hsl(60 82% 44%), hsl(25 82% 48%), hsl(0 82% 48%)); }
+  .tl-bar i { position: absolute; top: -3px; width: 3px; height: 14px; background: var(--ink); border: 1px solid var(--card); border-radius: 1px; transform: translateX(-50%); transition: left 0.6s var(--ease); }
+  .tl-ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--mute); }
+  .pcb-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; }
+
+  /* ---- Compact, sectioned controls dock: two lines of labelled groups ---- */
+  .dock { width: max-content; max-width: calc(100% - 24px); padding: 7px 9px; gap: 6px; }
+  .dock-body { flex-direction: column; align-items: stretch; gap: 5px; padding-top: 6px; }
+  .dock-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .dsec {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    padding: 3px 7px 3px 6px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    border-radius: 3px;
+  }
+  .dsec-cap {
+    font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--nv);
+    padding-right: 6px; margin-right: 1px; border-right: 1px solid var(--border-soft);
+    align-self: stretch; display: inline-flex; align-items: center; min-width: 38px;
+  }
+  .dsec .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; animation: fadeUp 0.3s var(--ease) both; }
+  .dsec .tool-group[hidden] { display: none !important; }
+  .dsec .dock-pill-btn, .dsec .cam-btn { padding: 3px 7px; font-size: 10.5px; }
+  .dsec .ctrl-group, .dsec .slider-wrap { background: none; border: none; padding: 0 2px; gap: 5px; font-size: 10.5px; }
+  .dsec .ctrl-group select { font-size: 10.5px; padding: 1px 2px; }
+  .dsec input[type="range"] { width: 64px; }
+  .dsec .cam-strip { gap: 3px; }
+
+  /* ---- Compact HUD ---- */
+  .hud-top { top: 12px; left: 12px; padding: 8px 12px 9px; max-width: min(320px, calc(100% - 24px)); border-left-width: 2px; }
+  .hud-eyebrow-row { gap: 6px; margin-bottom: 2px; }
+  .hud-eyebrow { font-size: 9.4px; letter-spacing: 0.1em; }
+  .hud-top .conn-badge { font-size: 9.4px; padding: 1px 7px; }
+  .hud-top h1 { font-size: 13.8px; letter-spacing: 0.02em; }
+  .score-row { margin-top: 3px; gap: 8px; align-items: center; }
+  .score-num { font-size: 26.5px; }
+  #sum { font-size: 12px; }
+  #subTelemetry { font-size: 10.5px; }
+  .conn-badge[hidden], .stress-switch[hidden] { display: none !important; }
+  .conn-badge.stress { background: rgba(239, 68, 68, 0.16); border-color: var(--bad); color: var(--bad); animation: stressPulse 1.2s ease-in-out infinite; }
+  @keyframes stressPulse { 50% { opacity: 0.55; } }
+  .popup-toolbar { top: 12px; right: 12px; }
+
+  /* ---- Stress test switch ---- */
+  .stress-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; padding: 2px 4px; }
+  .stress-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .sw-track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--border); border: 1px solid var(--border); transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.3s var(--ease); flex-shrink: 0; }
+  .sw-track i { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,0.4); transition: transform 0.25s var(--ease), background-color 0.25s var(--ease); }
+  .stress-switch input:checked + .sw-track { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22); }
+  .stress-switch input:checked + .sw-track i { transform: translateX(16px); background: #fff; }
+  .stress-switch input:focus-visible + .sw-track { outline: 2px solid var(--nv-bright); outline-offset: 2px; }
+  .stress-switch.busy { opacity: 0.6; pointer-events: none; }
+  .sw-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+  .stress-switch input:checked ~ .sw-label { color: var(--bad); }
+  .sw-time { font-size: 10.5px; color: var(--mute); min-width: 34px; }
+
+  /* ---- Compact view toolbar (HUD / 3D Labels / Controls / Toasts / Sidebar) ---- */
+  .popup-toolbar { padding: 3px 6px; gap: 3px; border-radius: 3px !important; max-width: min(620px, calc(100% - 24px)); flex-wrap: nowrap; }
+  .popup-toolbar .toolbar-label { font-size: 9px; padding: 0 3px 0 2px; letter-spacing: 0.1em; }
+  .popup-toolbar .tbtn { font-size: 10px; padding: 2px 7px; letter-spacing: 0.04em; border-radius: 2px; white-space: nowrap; }
+  .popup-toolbar .theme-toggle { width: 24px; height: 21px; font-size: 12px; }
+  #toast { top: 46px; right: 12px; }
+  @media (max-width: 1250px) { .popup-toolbar { flex-wrap: wrap; } }
+
+  /* ---- AI chat: thinking animation ---- */
+  .jai-thinking { position: relative; display: flex; align-items: center; gap: 9px; padding: 11px 12px 12px; overflow: hidden; white-space: normal; }
+  .jt-dots { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .jt-dots i { width: 6px; height: 6px; border-radius: 1px; background: var(--nv-bright); animation: jtBounce 1.1s var(--ease-io, ease-in-out) infinite; }
+  .jt-dots i:nth-child(2) { animation-delay: 0.15s; }
+  .jt-dots i:nth-child(3) { animation-delay: 0.30s; }
+  @keyframes jtBounce { 0%, 70%, 100% { transform: translateY(0); opacity: 0.45; } 35% { transform: translateY(-5px); opacity: 1; } }
+  .jt-label {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    background: linear-gradient(90deg, var(--mute) 0%, var(--mute) 35%, var(--nv-bright) 50%, var(--mute) 65%, var(--mute) 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: jtShimmer 1.8s linear infinite;
+  }
+  @keyframes jtShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  .jt-time { margin-left: auto; font-size: 10px; color: var(--mute); }
+  .jt-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--subtle); }
+  .jt-bar::after { content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%; background: linear-gradient(90deg, transparent, var(--nv-bright), transparent); animation: jtSweep 1.4s var(--ease-io, ease-in-out) infinite; }
+  @keyframes jtSweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+  /* Light/dark quick toggle */
+  .theme-toggle { width: 28px; height: 24px; padding: 0 !important; font-size: 13px; line-height: 1; }
+
+  /* ==========================================================================
      8. DRAGGABLE, MINIMIZABLE & COLLAPSIBLE AI ASSISTANT OVERLAY
      ========================================================================== */
   #jaiFab {
@@ -989,58 +1336,67 @@
     z-index: 99998;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 11px 17px;
-    border-radius: 999px;
-    border: 1px solid #60a5fa;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
-    font: 600 13px/1 'Instrument Sans', system-ui, sans-serif;
+    gap: 9px;
+    padding: 11px 18px;
+    border-radius: 3px;
+    border: 1px solid #76b900;
+    background: #76b900;
+    color: #0b0f06;
+    font: 700 12.5px/1 'Instrument Sans', system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     cursor: pointer;
-    box-shadow: 0 10px 26px rgba(29, 78, 216, 0.48), 0 2px 8px rgba(0, 0, 0, 0.35);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    box-shadow: 0 8px 24px rgba(118, 185, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.4);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
   }
   #jaiFab:hover {
     transform: translateY(-2px);
-    filter: brightness(1.08);
-    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.56), 0 4px 10px rgba(0, 0, 0, 0.4);
+    background: #8ed000;
+    box-shadow: 0 12px 30px rgba(118, 185, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.45);
   }
   .jai-fab-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background: #93c5fd;
-    box-shadow: 0 0 8px #93c5fd;
+    border-radius: 1px;
+    background: #0b0f06;
   }
 
   #jaiPanel {
+    --g: var(--nv-bright);
+    --g-hi: var(--nv-bright);
+    --g-dim: var(--nv-soft);
+    --g-line: var(--nv);
+    --p-bg: var(--card);
+    --p-bar: var(--card-elev);
+    --p-raise: var(--card-elev);
+    --p-line: var(--border);
+    --p-ink: var(--ink);
+    --p-mute: var(--mute);
     position: fixed;
     right: 20px;
     bottom: 74px;
     z-index: 99999;
     width: min(460px, calc(100vw - 32px));
-    height: min(580px, calc(100vh - 104px));
+    height: min(620px, calc(100vh - 104px));
     display: none;
     flex-direction: column;
     box-sizing: border-box;
-    border-radius: 14px;
-    border: 1px solid #465466;
-    background: rgba(31, 39, 49, 0.96);
-    color: #eef3f8;
+    border-radius: 6px;
+    border: 1px solid var(--p-line);
+    border-top: 2px solid var(--g);
+    background: var(--p-bg);
+    color: var(--p-ink);
     font-family: 'Instrument Sans', system-ui, sans-serif;
-    box-shadow: 0 22px 50px rgba(6, 10, 16, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(118, 185, 0, 0.06);
     overflow: hidden;
   }
-  #jaiPanel.open {
-    display: flex;
-  }
+  #jaiPanel.open { display: flex; }
   #jaiPanel.minimized {
     height: auto !important;
     width: min(320px, calc(100vw - 32px));
   }
   #jaiPanel.minimized .jai-controls-box,
+  #jaiPanel.minimized .jai-usage,
   #jaiPanel.minimized .jai-log,
   #jaiPanel.minimized .jai-input-row {
     display: none;
@@ -1051,58 +1407,59 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
-    background: rgba(41, 50, 63, 0.95);
-    border-bottom: 1px solid rgba(238, 243, 248, 0.10);
+    padding: 11px 12px;
+    background: var(--p-bar);
+    border-bottom: 1px solid var(--p-line);
     cursor: grab;
     user-select: none;
     touch-action: none;
   }
-  #jaiPanel.minimized .jai-header {
-    border-bottom: none;
-  }
-  .jai-header:active {
-    cursor: grabbing;
-  }
+  #jaiPanel.minimized .jai-header { border-bottom: none; }
+  .jai-header:active { cursor: grabbing; }
   .jai-title-group {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     font-weight: 700;
-    font-size: 13.5px;
-    letter-spacing: -0.01em;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
     min-width: 0;
   }
-  .jai-grip {
-    color: #7c8ea3;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    letter-spacing: -1px;
+  .jai-grip { display: none; }
+  .jai-mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    background: var(--g);
+    color: #0b0f06;
+    font: 800 11px/18px 'JetBrains Mono', monospace;
+    text-align: center;
+    flex-shrink: 0;
   }
   .jai-status-pill {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(56, 189, 248, 0.16);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    color: #7dd3fc;
+    border-radius: 2px;
+    background: var(--g-dim);
+    border: 1px solid var(--g-line);
+    color: var(--nv);
   }
-  .jai-win-actions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-  }
+  .jai-status-pill.busy { animation: jaiPulse 1.1s ease-in-out infinite; }
+  @keyframes jaiPulse { 50% { opacity: 0.45; } }
+  .jai-win-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .jai-win-btn {
     width: 26px;
     height: 26px;
     padding: 0;
-    border-radius: 7px;
-    border: 1px solid #465466;
-    background: #313b48;
-    color: #cbd5e1;
+    border-radius: 3px;
+    border: 1px solid var(--p-line);
+    background: transparent;
+    color: var(--p-mute);
     font-size: 13px;
     font-weight: 700;
     display: inline-flex;
@@ -1110,135 +1467,154 @@
     justify-content: center;
     cursor: pointer;
   }
-  .jai-win-btn:hover {
-    background: #435061;
-    color: #fff;
+  .jai-win-btn:hover { background: var(--p-raise); color: #fff; border-color: var(--g-line); }
+  .jai-win-btn.close:hover { background: #c82829; border-color: #c82829; color: #fff; }
+
+  .jai-usage {
+    padding: 9px 12px 10px;
+    background: var(--p-bar);
+    border-bottom: 1px solid var(--p-line);
   }
-  .jai-win-btn.close:hover {
-    background: #dc2626;
-    border-color: #dc2626;
-    color: #fff;
+  .jai-usage-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--p-mute);
   }
+  .jai-usage-row b {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--p-ink);
+  }
+  .jai-usage-track {
+    height: 5px;
+    border-radius: 2px;
+    background: var(--subtle);
+    overflow: hidden;
+  }
+  .jai-usage-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #5a9000, #76b900);
+    transition: width 0.45s ease, background 0.3s ease;
+  }
+  .jai-usage-fill.warn { background: linear-gradient(90deg, #b57a00, #f5a524); }
+  .jai-usage-fill.crit { background: linear-gradient(90deg, #b32323, #f25c5c); }
+  .jai-usage-note {
+    margin-top: 5px;
+    font-size: 10.5px;
+    color: var(--p-mute);
+    min-height: 13px;
+  }
+  .jai-usage-note.reset { color: var(--nv); }
 
   .jai-controls-box {
     padding: 9px 12px;
-    background: rgba(36, 45, 57, 0.72);
-    border-bottom: 1px solid rgba(238, 243, 248, 0.08);
+    background: var(--p-bg);
+    border-bottom: 1px solid var(--p-line);
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .jai-controls-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .jai-controls-bar-left,
-  .jai-controls-bar-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .jai-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .jai-controls.collapsed {
-    display: none;
-  }
+  .jai-controls-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .jai-controls-bar-left, .jai-controls-bar-right { display: flex; align-items: center; gap: 6px; }
+  .jai-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+  .jai-controls.collapsed { display: none; }
   .jai-btn {
-    padding: 5px 9px;
-    border-radius: 7px;
-    border: 1px solid #465466;
-    background: #2c3542;
-    color: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--p-line);
+    background: var(--p-raise);
+    color: var(--ink);
     cursor: pointer;
+    font-family: inherit;
     font-size: 11.5px;
     font-weight: 600;
-    transition: background 0.14s ease, border-color 0.14s ease;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
   }
-  .jai-btn:hover:not(:disabled) {
-    background: #394556;
-    border-color: #64748b;
-  }
+  .jai-btn:hover:not(:disabled) { border-color: var(--g); color: var(--ink); background: var(--g-dim); }
   .jai-btn.primary {
-    background: #2563eb;
-    border-color: #3b82f6;
-    color: #fff;
+    background: var(--g);
+    border-color: var(--g);
+    color: #0b0f06;
+    font-weight: 700;
   }
-  .jai-btn.primary:hover:not(:disabled) {
-    background: #1d4ed8;
-  }
-  .jai-btn.subtle {
-    background: rgba(255, 255, 255, 0.05);
-    color: #a7b6c7;
-  }
-  .jai-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  .jai-btn.primary:hover:not(:disabled) { background: var(--g-hi); border-color: var(--g-hi); color: #0b0f06; }
+  .jai-btn.subtle { background: transparent; color: var(--p-mute); }
+  .jai-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .jai-log {
     flex: 1;
     overflow-y: auto;
-    padding: 12px;
-    background: #181f28;
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    line-height: 1.5;
+    padding: 14px 12px;
+    background: var(--p-bg);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.55;
     white-space: pre-wrap;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #2b3238 transparent;
   }
   .jai-msg {
-    padding: 9px 11px;
-    border-radius: 9px;
+    padding: 10px 12px;
+    border-radius: 4px;
     word-break: break-word;
   }
   .jai-msg.user {
-    background: #1e3a8a;
-    border: 1px solid #2563eb;
-    color: #eff6ff;
+    background: var(--g-dim);
+    border: 1px solid var(--g-line);
+    color: var(--ink);
     align-self: flex-end;
     max-width: 88%;
   }
   .jai-msg.assistant {
-    background: #26303d;
-    border: 1px solid #3b4758;
-    color: #eef3f8;
+    background: var(--p-bar);
+    border: 1px solid var(--p-line);
+    border-left: 3px solid var(--g);
+    color: var(--p-ink);
     align-self: stretch;
   }
   .jai-msg.system {
-    color: #94a3b8;
-    font-style: italic;
+    color: var(--p-mute);
     padding: 2px 4px;
     font-size: 11.5px;
+    text-align: center;
+  }
+  .jai-msg.system.notice {
+    color: var(--nv);
+    border-top: 1px dashed var(--g-line);
+    border-bottom: 1px dashed var(--g-line);
+    padding: 6px 4px;
   }
 
   .jai-input-row {
     display: flex;
     gap: 7px;
     padding: 10px 12px;
-    background: rgba(36, 45, 57, 0.95);
-    border-top: 1px solid rgba(238, 243, 248, 0.09);
+    background: var(--p-bar);
+    border-top: 1px solid var(--p-line);
   }
   #jaiInput {
     flex: 1;
-    padding: 8px 11px;
-    border-radius: 8px;
-    border: 1px solid #465466;
-    background: #181f28;
-    color: #f8fafc;
+    padding: 9px 11px;
+    border-radius: 3px;
+    border: 1px solid var(--p-line);
+    background: var(--p-bg);
+    color: var(--ink);
     font-family: 'Instrument Sans', system-ui, sans-serif;
     font-size: 13px;
   }
-  #jaiInput:focus {
-    outline: none;
-    border-color: #38bdf8;
-  }
+  #jaiInput::placeholder { color: #66727c; }
+  #jaiInput:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 2px var(--g-dim); }
 
   @media (max-width: 980px) {
     html, body { overflow: auto; height: auto; }
@@ -1254,7 +1630,7 @@
   }
 </style>
 </head>
-<body class="theme-charcoal">
+<body class="theme-dark">
 
 <main id="stage">
   <canvas id="cv" aria-label="Interactive 3D NVIDIA Jetson Orin Nano Developer Kit"></canvas>
@@ -1268,6 +1644,7 @@
     <div class="hud-eyebrow-row">
       <span class="hud-eyebrow">NVIDIA Ampere · 6-Core Cortex-A78AE</span>
       <span id="connBadge" class="conn-badge"><span class="conn-dot"></span><span id="live">Connecting…</span></span>
+      <span id="stressBadge" class="conn-badge stress" hidden><span class="conn-dot"></span><span id="stressBadgeText">STRESS</span></span>
     </div>
     <h1>Jetson Orin Nano Diagnosis</h1>
     <div class="score-row">
@@ -1286,6 +1663,7 @@
     <button class="tbtn" data-toggle="dock" aria-pressed="true">Controls</button>
     <button class="tbtn" data-toggle="toasts" aria-pressed="true">Toasts</button>
     <button class="tbtn" data-toggle="sidebar" aria-pressed="true">Sidebar</button>
+    <button id="themeToggle" class="tbtn theme-toggle" type="button" title="Switch light / dark mode" aria-label="Switch light or dark mode">☾</button>
     <button id="masterToggleBtn" class="tbtn master-btn">Hide All</button>
   </div>
 
@@ -1302,68 +1680,141 @@
         <button data-mode="thermal" aria-pressed="false">Thermal</button>
       </div>
 
-      <button id="scanBtn" class="btn-primary">Run Diagnosis</button>
-
-      <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
-        <span>Controls</span>
-        <span id="dockChevron">▾</span>
-      </button>
+      <div class="dock-bar-right">
+        <label class="stress-switch" id="stressSwitch" title="Run a CPU + GPU stress test on the Jetson. Auto-stops at the time limit or the temperature cutoff.">
+          <input type="checkbox" id="stressToggle" role="switch" aria-label="Stress test on or off">
+          <span class="sw-track"><i></i></span>
+          <span class="sw-label">Stress Test</span>
+          <span class="sw-time mono" id="stressTime"></span>
+        </label>
+        <button id="scanBtn" class="btn-primary" title="Scans every subsystem and the carrier PCB, then builds one combined report">Run Diagnosis</button>
+        <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
+          <span>Controls</span>
+          <span id="dockChevron">▾</span>
+        </button>
+      </div>
     </div>
 
     <div class="dock-body" id="dockBody">
-      <div class="dock-row">
-        <div class="slider-wrap" title="Explode hardware stack along Y-axis">
-          <span>Explode</span>
-          <button type="button" class="exp-step" data-explode="0">0%</button>
-          <input id="explodeSlider" type="range" min="0" max="100" value="0" aria-label="Exploded view percentage">
-          <button type="button" class="exp-step" data-explode="50">50%</button>
-          <button type="button" class="exp-step" data-explode="100">100%</button>
-          <span class="mono" id="explodeVal" style="min-width:34px;text-align:right">0%</span>
+      <div class="dock-line">
+        <div class="dsec mode-tools" id="modeTools">
+          <span class="dsec-cap" id="modeToolsTag">Showcase</span>
+
+          <div class="tool-group" data-for="showcase">
+            <button id="cinemaBtn" class="dock-pill-btn" aria-pressed="false" title="Slow turntable with a gentle partial explode">Cinematic</button>
+            <button id="heroBtn" class="dock-pill-btn" type="button" title="Fly to a hero camera angle">Hero</button>
+            <label class="slider-wrap" title="Scene exposure">
+              <span>Exposure</span>
+              <input id="exposureSlider" type="range" min="60" max="140" value="95" aria-label="Scene exposure">
+            </label>
+            <button id="snapBtn" class="dock-pill-btn" type="button" title="Save the current 3D view as a PNG">Snapshot</button>
+          </div>
+
+          <div class="tool-group" data-for="xray" hidden>
+            <button class="dock-pill-btn" data-layer="carrier" aria-pressed="true" title="Show/hide carrier board">Carrier</button>
+            <button class="dock-pill-btn" data-layer="ssd" aria-pressed="true" title="Show/hide NVMe SSD">SSD</button>
+            <button class="dock-pill-btn" data-layer="module" aria-pressed="true" title="Show/hide Orin module">Module</button>
+            <button class="dock-pill-btn" data-layer="heatsink" aria-pressed="true" title="Show/hide heatsink">Heatsink</button>
+            <button class="dock-pill-btn" data-layer="fan" aria-pressed="true" title="Show/hide fan">Fan</button>
+            <label class="slider-wrap" title="How see-through the heatsink is in X-Ray mode">
+              <span>Opacity</span>
+              <input id="xrayStrength" type="range" min="8" max="85" value="34" aria-label="X-ray heatsink opacity">
+            </label>
+            <button id="wireBtn" class="dock-pill-btn" aria-pressed="false" title="Wireframe overlay on all geometry">Wire</button>
+          </div>
+
+          <div class="tool-group" data-for="thermal" hidden>
+            <button id="hotBtn" class="dock-pill-btn" type="button" title="Fly the camera to the hottest subsystem">Hottest</button>
+            <button id="pinValBtn" class="dock-pill-btn" aria-pressed="false" title="Show live values on the 3D labels">Live Values</button>
+            <button id="legendBtn" class="dock-pill-btn" aria-pressed="true" title="Show the temperature legend">Legend</button>
+          </div>
         </div>
 
-        <button id="autoRotateBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 360° turntable rotation">Turntable</button>
-        <button id="airflowBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 3D cooling airflow streamlines">Airflow</button>
-        <button id="gridBtn" class="dock-pill-btn" aria-pressed="true" title="Toggle studio reference floor grid">Grid</button>
+        <div class="dsec">
+          <span class="dsec-cap">Scene</span>
+          <div class="slider-wrap" title="Explode hardware stack along Y-axis">
+            <span>Explode</span>
+            <input id="explodeSlider" type="range" min="0" max="100" value="0" aria-label="Exploded view percentage">
+            <span class="mono" id="explodeVal" style="min-width:30px;text-align:right">0%</span>
+            <button type="button" class="exp-step" data-explode="0">0</button>
+            <button type="button" class="exp-step" data-explode="50">50</button>
+            <button type="button" class="exp-step" data-explode="100">100</button>
+          </div>
+          <button id="autoRotateBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 360° turntable rotation">Turntable</button>
+          <button id="airflowBtn" class="dock-pill-btn" aria-pressed="false" title="Toggle 3D cooling airflow streamlines">Airflow</button>
+          <button id="gridBtn" class="dock-pill-btn" aria-pressed="true" title="Toggle studio reference floor grid">Grid</button>
+        </div>
       </div>
 
-      <div class="dock-row">
-        <label class="ctrl-group">Theme
-          <select id="envSel" aria-label="Environment theme">
-            <option value="slate">Slate Studio</option>
-            <option value="charcoal" selected>Charcoal Lab</option>
-            <option value="cad">Muted CAD</option>
-          </select>
-        </label>
+      <div class="dock-line">
+        <div class="dsec">
+          <span class="dsec-cap">Camera</span>
+          <div class="cam-strip">
+            <button class="cam-btn active" data-cam="iso">Iso</button>
+            <button class="cam-btn" data-cam="top">Top</button>
+            <button class="cam-btn" data-cam="side">Side</button>
+            <button class="cam-btn" data-cam="front">Front</button>
+            <button class="cam-btn" data-cam="rear">Rear</button>
+            <button class="cam-btn" data-cam="reset">Reset</button>
+          </div>
+        </div>
 
-        <label class="ctrl-group">Heatsink
-          <select id="finishSel" aria-label="Heatsink finish">
-            <option value="titanium">Titanium Silver</option>
-            <option value="graphite" selected>Matte Graphite</option>
-          </select>
-        </label>
+        <div class="dsec">
+          <span class="dsec-cap">Style</span>
+          <label class="ctrl-group">Theme
+            <select id="envSel" aria-label="Environment theme">
+              <option value="dark" selected>NVIDIA Dark</option>
+              <option value="light">NVIDIA Light</option>
+              <option value="charcoal">Charcoal Lab</option>
+              <option value="midnight">Midnight</option>
+              <option value="emerald">Emerald</option>
+              <option value="cad">Blueprint CAD</option>
+            </select>
+          </label>
+          <label class="ctrl-group">Finish
+            <select id="finishSel" aria-label="Heatsink finish">
+              <option value="titanium">Titanium</option>
+              <option value="graphite" selected>Graphite</option>
+            </select>
+          </label>
+          <label id="simWrap" class="ctrl-group" style="display:none">Simulate
+            <select id="faultSel" aria-label="Demo mode fault simulator">
+              <option value="normal">Normal</option>
+              <option value="ai">AI Inference Load</option>
+              <option value="hot">Overheating</option>
+              <option value="fan">Fan Stall</option>
+              <option value="mem">Memory Pressure</option>
+              <option value="disk">Disk Full</option>
+            </select>
+          </label>
+        </div>
 
-        <label id="simWrap" class="ctrl-group" style="display:none">Simulate
-          <select id="faultSel" aria-label="Demo mode fault simulator">
-            <option value="normal">Normal</option>
-            <option value="ai">AI Inference Load</option>
-            <option value="hot">Overheating</option>
-            <option value="fan">Fan Stall</option>
-            <option value="mem">Memory Pressure</option>
-            <option value="disk">Disk Full</option>
-          </select>
-        </label>
-
-        <div class="cam-strip">
-          <span class="dock-group-tag">Cam</span>
-          <button class="cam-btn active" data-cam="iso">Iso</button>
-          <button class="cam-btn" data-cam="top">Top</button>
-          <button class="cam-btn" data-cam="side">Side</button>
-          <button class="cam-btn" data-cam="front">Front</button>
-          <button class="cam-btn" data-cam="rear">Rear I/O</button>
-          <button class="cam-btn" data-cam="reset">Reset</button>
+        <div class="dsec">
+          <span class="dsec-cap">Stress</span>
+          <label class="ctrl-group">Load
+            <select id="stressMode" aria-label="Stress test load">
+              <option value="both" selected>CPU + GPU</option>
+              <option value="cpu">CPU</option>
+              <option value="gpu">GPU</option>
+            </select>
+          </label>
+          <label class="ctrl-group">For
+            <select id="stressDur" aria-label="Stress test duration">
+              <option value="60">1 min</option>
+              <option value="300" selected>5 min</option>
+              <option value="900">15 min</option>
+              <option value="1800">30 min</option>
+            </select>
+          </label>
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="thermalLegend" class="thermal-legend glass" hidden>
+    <div class="tl-head"><span>Thermal scale</span><b id="tlVal">--°C</b></div>
+    <div class="tl-bar"><i id="tlMark"></i></div>
+    <div class="tl-ticks"><span>30°</span><span>50°</span><span>70°</span><span>95°</span></div>
   </div>
 
   <p id="err" hidden>Unable to load Three.js or Chart.js from CDN. Check internet access and refresh.</p>
@@ -1380,12 +1831,13 @@
       </div>
     </div>
     <ul id="report"></ul>
+    <div class="pcb-actions"><button id="repExplain" class="jai-btn primary" type="button">Explain with AI</button></div>
   </section>
 
   <section class="card">
     <div class="card-header">
       <h2>Hardware Parts &amp; I/O</h2>
-      <span class="badge nv">9 Subsystems</span>
+      <span class="badge nv">10 Subsystems</span>
     </div>
     <ul id="plist"></ul>
   </section>
@@ -1500,7 +1952,7 @@
 <aside id="jaiPanel" aria-label="Jetson AI Assistant">
   <div class="jai-header" id="jaiDragHandle" title="Drag to move window">
     <div class="jai-title-group">
-      <span class="jai-grip">⋮⋮</span>
+      <span class="jai-mark">N</span>
       <span>Jetson AI Assistant</span>
       <span class="jai-status-pill" id="jaiStatePill">Ready</span>
     </div>
@@ -1508,6 +1960,12 @@
       <button class="jai-win-btn" id="jaiMinBtn" type="button" title="Minimize window" aria-label="Minimize AI Assistant">—</button>
       <button class="jai-win-btn close" id="jaiCloseBtn" type="button" title="Close window" aria-label="Close AI Assistant">✕</button>
     </div>
+  </div>
+
+  <div class="jai-usage" id="jaiUsage">
+    <div class="jai-usage-row"><span>Context usage</span><b id="jaiUsageText">0 / 8,192 tokens</b></div>
+    <div class="jai-usage-track" role="progressbar" aria-label="Context usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="jaiUsageTrack"><div class="jai-usage-fill" id="jaiUsageFill"></div></div>
+    <div class="jai-usage-note" id="jaiUsageNote">Resets automatically when full — no limit on questions.</div>
   </div>
 
   <div class="jai-controls-box">
@@ -1537,11 +1995,11 @@
   </div>
 
   <div class="jai-log" id="jaiLog">
-    <div class="jai-msg system">Ready. Drag header to move, — to minimize, or pick a diagnostic topic.</div>
+    <div class="jai-msg system">Ready. Pick a diagnostic topic or ask a question about this Jetson.</div>
   </div>
 
   <form class="jai-input-row" id="jaiForm">
-    <input id="jaiInput" type="text" placeholder="Ask about USB, Ethernet, DisplayPort, GPIO, temps..." autocomplete="off" />
+    <input id="jaiInput" type="text" placeholder="Ask about thermals, memory, USB, GPIO…" autocomplete="off" />
     <button class="jai-btn primary" id="jaiSendBtn" type="submit">Send</button>
   </form>
 </aside>
@@ -1729,7 +2187,9 @@
     ];
   }
 
-  const KEYS = ["soc", "ram", "fan", "ssd", "psu", "usb", "eth", "dp", "gpio"];
+  const KEYS = ["soc", "ram", "fan", "ssd", "psu", "usb", "eth", "dp", "gpio", "pcb"];
+  let pcbReport = null;   // latest /api/pcb result (null until the PCB is diagnosed)
+  let pcbBusy = false;
   const META = {
     soc: {
       name: "Orin SoC (CPU + GPU)",
@@ -1838,6 +2298,18 @@
         "One or more GPIO lines report an unusual state. Verify 3.3V logic compatibility.",
         "GPIO pin conflict or short detected on the 40-pin expansion header."
       ]
+    },
+    pcb: {
+      name: "Carrier PCB (Board Diagnosis)",
+      shortName: "Carrier PCB",
+      layer: "Layer 1 · Carrier Board",
+      swatch: "#76b900",
+      spec: "Orin Nano Developer Kit Carrier · INA3221 Power Monitor · PCIe M.2 / NIC / Wi-Fi · I2C · 40-Pin Header",
+      tip: [
+        "Carrier board is healthy: power rails, PCIe links, thermals, I2C and connectors all check out.",
+        "The board diagnosis found warnings. Review the checklist below — e.g. a degraded PCIe link or kernel hardware warnings.",
+        "A critical board-level fault was detected. Check power input, cabling and the kernel log before continuing."
+      ]
     }
   };
   const STAT_LABEL = ["Healthy", "Warning", "Critical"];
@@ -1858,6 +2330,7 @@
     if (p === "eth") return statusStrToLvl((S.eth || {}).status);
     if (p === "dp")  return statusStrToLvl((S.dp  || {}).status);
     if (p === "gpio") return statusStrToLvl((S.gpio || {}).status);
+    if (p === "pcb") return pcbReport ? statusStrToLvl(pcbReport.status) : 0;
     const stalled = (has(S.rpm) && S.rpm < 200 && S.pwm > 25) || (has(S.pwm) && S.pwm < 8 && S.tmax > 65);
     return stalled ? 2 : (has(S.pwm) && S.pwm >= 95 ? 1 : 0);
   }
@@ -1871,7 +2344,8 @@
     usb: ((S.usb || {}).connected_count || 0) / 4,
     eth: (S.eth || {}).link_up ? 0.45 : 0.1,
     dp:  (S.dp  || {}).connected ? 0.5 : 0.1,
-    gpio: ((S.gpio || {}).active_count || 0) / 28
+    gpio: ((S.gpio || {}).active_count || 0) / 28,
+    pcb: pcbReport ? (100 - pcbReport.score) / 100 + 0.15 : 0.15
   }[p], 0, 1);
 
   const fullVal = p => ({
@@ -1883,7 +2357,8 @@
     usb: `${(S.usb || {}).connected_count ?? 0} / 4 Ports Connected`,
     eth: (S.eth || {}).summary || "n/a",
     dp:  (S.dp  || {}).summary || "n/a",
-    gpio: (S.gpio || {}).summary || "40 Pins Verified"
+    gpio: (S.gpio || {}).summary || "40 Pins Verified",
+    pcb: pcbReport ? `${pcbReport.score}/100 · ${pcbReport.warn} warnings · ${pcbReport.crit} critical` : "Not diagnosed yet — selecting runs a PCB scan"
   })[p];
 
   const shortVal = p => ({
@@ -1895,7 +2370,8 @@
     usb: `${(S.usb || {}).connected_count ?? 0}/4 active`,
     eth: (S.eth || {}).link_up ? `${(S.eth || {}).speed || 1000}M` : "Down",
     dp:  (S.dp  || {}).connected ? ((S.dp || {}).resolution || "On") : "None",
-    gpio: `${(S.gpio || {}).active_count ?? 0}/28 sig`
+    gpio: `${(S.gpio || {}).active_count ?? 0}/28 sig`,
+    pcb: pcbReport ? `${pcbReport.score}/100` : "scan"
   })[p];
 
   /* ==========================================================================
@@ -1906,7 +2382,7 @@
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.82;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -1915,18 +2391,18 @@
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 260);
   const CAM_PRESETS = {
-    iso:   { pos: new THREE.Vector3(24.5, 19.5, 27.5), tgt: new THREE.Vector3(0, 2.2, 0) },
-    top:   { pos: new THREE.Vector3(0.01, 35.0, 0.01), tgt: new THREE.Vector3(0, 1.5, 0) },
-    side:  { pos: new THREE.Vector3(31.0, 8.5, 0.01),  tgt: new THREE.Vector3(0, 2.2, 0) },
-    front: { pos: new THREE.Vector3(0.01, 8.5, 29.5),  tgt: new THREE.Vector3(0, 2.0, 1.5) },
-    rear:  { pos: new THREE.Vector3(0.01, 9.5, -30.5), tgt: new THREE.Vector3(0, 1.8, -2.0) },
-    reset: { pos: new THREE.Vector3(24.5, 19.5, 27.5), tgt: new THREE.Vector3(0, 2.2, 0) }
+    iso:   { pos: new THREE.Vector3(29.0, 23.0, 32.5), tgt: new THREE.Vector3(0, 2.2, 0) },
+    top:   { pos: new THREE.Vector3(0.01, 42.0, 0.01), tgt: new THREE.Vector3(0, 1.5, 0) },
+    side:  { pos: new THREE.Vector3(37.0, 9.5, 0.01),  tgt: new THREE.Vector3(0, 2.2, 0) },
+    front: { pos: new THREE.Vector3(0.01, 9.5, 35.0),  tgt: new THREE.Vector3(0, 2.0, 1.5) },
+    rear:  { pos: new THREE.Vector3(0.01, 10.5, -36.0), tgt: new THREE.Vector3(0, 1.8, -2.0) },
+    reset: { pos: new THREE.Vector3(29.0, 23.0, 32.5), tgt: new THREE.Vector3(0, 2.2, 0) }
   };
   camera.position.copy(CAM_PRESETS.iso.pos);
 
   const controls = new THREE.OrbitControls(camera, cv);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.065;
+  controls.dampingFactor = 0.08;
   controls.minDistance = 9;
   controls.maxDistance = 75;
   controls.maxPolarAngle = Math.PI * 0.56;
@@ -1975,7 +2451,11 @@
   keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.22);
+  const accentLight = new THREE.PointLight(0x76b900, 0.35, 60, 1.6);
+  accentLight.position.set(0, 9, 14);
+  scene.add(accentLight);
+
+  const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.30);
   rimLight.position.set(-18, 14, -20);
   scene.add(rimLight);
 
@@ -2008,10 +2488,10 @@
     const c = document.createElement("canvas");
     c.width = 512; c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#0b2d22";
+    ctx.fillStyle = "#0d1113";
     ctx.fillRect(0, 0, 512, 512);
 
-    ctx.strokeStyle = "#2d7950";
+    ctx.strokeStyle = "#2f5f48";
     ctx.lineWidth = 2;
     for (let i = 24; i < 488; i += 16) {
       ctx.beginPath();
@@ -2042,6 +2522,8 @@
     ctx.font = "13px monospace";
     ctx.fillText("J12 40-PIN GPIO", 28, 444);
     ctx.fillText("M.2 KEY-M NVME", 322, 438);
+    ctx.fillStyle = "#76b900";
+    ctx.fillRect(10, 10, 492, 5);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
@@ -2052,9 +2534,9 @@
     const c = document.createElement("canvas");
     c.width = 512; c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#16365a";
+    ctx.fillStyle = "#10261b";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = "#4d9cf0";
+    ctx.strokeStyle = "#5fd08a";
     ctx.globalAlpha = 0.28;
     ctx.lineWidth = 2;
     for (let i = 20; i < 492; i += 14) {
@@ -2169,29 +2651,51 @@
     return m;
   }
 
-  const alumMat = new THREE.MeshPhysicalMaterial({ color: 0xb4c0cd, metalness: 0.38, roughness: 0.38, clearcoat: 0.15, envMapIntensity: 0.15 });
-  const silverMat = new THREE.MeshPhysicalMaterial({ color: 0xa4b2c2, metalness: 0.38, roughness: 0.36, clearcoat: 0.15, envMapIntensity: 0.15 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.90, roughness: 0.22 });
+  // Palette tuned for contrast: bright brushed steel connectors against a black PCB.
+  const alumMat = new THREE.MeshPhysicalMaterial({ color: 0xe6eaee, metalness: 0.50, roughness: 0.26, clearcoat: 0.25, envMapIntensity: 0.2 });
+  const silverMat = new THREE.MeshPhysicalMaterial({ color: 0xc3ccd5, metalness: 0.50, roughness: 0.30, clearcoat: 0.2, envMapIntensity: 0.2 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.90, roughness: 0.20 });
   const gold24Mat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, metalness: 0.92, roughness: 0.20 });
-  const copperMat = new THREE.MeshPhysicalMaterial({ color: 0xe07a22, metalness: 0.88, roughness: 0.24, clearcoat: 0.2 });
-  const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.52, metalness: 0.18 });
-  const usbBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.30, metalness: 0.10 });
-  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.42, metalness: 0.05 });
+  const copperMat = new THREE.MeshPhysicalMaterial({ color: 0xe8803a, metalness: 0.85, roughness: 0.26, clearcoat: 0.2 });
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xffb020, metalness: 0.70, roughness: 0.28 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x07090a, roughness: 0.55, metalness: 0.12 });
+  const plasticMat = new THREE.MeshStandardMaterial({ color: 0x15191c, roughness: 0.62, metalness: 0.05 });
+  const usbBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e9bff, roughness: 0.30, metalness: 0.10 });
+  const usbWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.40, metalness: 0.05 });
+  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf7f2e4, roughness: 0.42, metalness: 0.05 });
+  const EDGE_STEEL = 0xaeb8c2;
 
-  /* --- LAYER 1A: Carrier Board PCB + Interactive I/O & GPIO --- */
+  function makeLabel(text, w, h) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = Math.round(256 * h / w);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "bold " + Math.round(c.height * 0.7) + "px monospace";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 4, c.height / 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  }
+
+  /* --- LAYER 1A: Carrier Board PCB + Interactive I/O & GPIO ---
+     Layout follows the Orin Nano Developer Kit: 40-pin header along the back edge with USB-C at
+     its end, then RJ45, 2x dual USB-A and DisplayPort down the right edge, DC jack at the front
+     corner, and the CAM0 / CAM1 ribbon connectors on the front edge. */
   const layerCarrier = regLayer(new THREE.Group(), 0.25, 0.0);
 
-  const carrierPCB = box(20.0, 0.44, 15.8, new THREE.MeshStandardMaterial({
+  const carrierPCB = box(26.0, 0.44, 19.0, new THREE.MeshStandardMaterial({
     map: makeCarrierPCBTexture(),
-    roughness: 0.55,
-    metalness: 0
-  }), 0, 0, 0, 0x0e1f1c);
+    roughness: 0.5,
+    metalness: 0.05
+  }), 0, 0, 0, 0x76b900);
   carrierPCB.receiveShadow = true;
   carrierPCB.castShadow = true;
   layerCarrier.add(carrierPCB);
 
-  [[-9.2, -7.1], [9.2, -7.1], [-9.2, 7.1], [9.2, 7.1]].forEach(([x, z]) => {
+  [[-12.2, -8.6], [12.2, -8.6], [-12.2, 8.6], [12.2, 8.6]].forEach(([x, z]) => {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.74, 16), gold24Mat);
     st.position.set(x, 0.18, z);
     st.castShadow = true;
@@ -2200,8 +2704,8 @@
 
   // 40-Pin GPIO Expansion Header (J12) — Interactive Part ("gpio")
   const gpioGroup = new THREE.Group();
-  gpioGroup.position.set(-3.6, 0.22, 6.95);
-  gpioGroup.add(box(10.6, 0.46, 1.12, darkMat, 0, 0.22, 0, 0x475569));
+  gpioGroup.position.set(-3.6, 0.22, 8.4);
+  gpioGroup.add(box(10.6, 0.46, 1.12, plasticMat, 0, 0.22, 0, 0x6b7783));
   gpioGroup.add(box(2.1, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0xef4444 }), -4.1, 0.47, -0.47));
   gpioGroup.add(box(2.4, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0x22c55e }), -1.6, 0.47, -0.47));
   gpioGroup.add(box(2.4, 0.06, 0.22, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), 1.2, 0.47, -0.47));
@@ -2214,55 +2718,70 @@
   layerCarrier.add(gpioGroup);
   regPart("gpio", gpioGroup, new THREE.Vector3(0, 0.9, 0.4));
 
+  // USB-C (device/recovery) at the end of the GPIO header, back-right corner
+  const usbcGroup = new THREE.Group();
+  usbcGroup.position.set(12.05, 0.22, 8.4);
+  usbcGroup.rotation.y = -Math.PI / 2;
+  usbcGroup.add(box(1.7, 0.78, 1.5, alumMat, 0, 0.5, 0, EDGE_STEEL));
+  usbcGroup.add(box(1.15, 0.34, 0.26, darkMat, 0, 0.5, -0.74));
+  usbcGroup.add(box(0.8, 0.10, 0.28, silverMat, 0, 0.5, -0.76));
+  layerCarrier.add(usbcGroup);
+
   // Gigabit Ethernet RJ45 Jack — Interactive Part ("eth")
   const ethGroup = new THREE.Group();
-  ethGroup.position.set(-6.6, 0.22, -6.2);
-  ethGroup.add(box(3.2, 2.35, 3.4, alumMat, 0, 1.16, 0, 0x64748b));
+  ethGroup.position.set(11.3, 0.22, 5.3);
+  ethGroup.rotation.y = -Math.PI / 2;
+  ethGroup.add(box(3.2, 2.35, 3.4, alumMat, 0, 1.16, 0, EDGE_STEEL));
   ethGroup.add(box(2.3, 1.4, 0.3, darkMat, 0, 1.10, -1.65));
-  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0x22c55e }), -0.9, 1.96, -1.66));
-  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0xf59e0b }), 0.9, 1.96, -1.66));
+  ethGroup.add(box(1.6, 0.5, 0.2, plasticMat, 0, 0.62, -1.7));
+  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0x22e55e }), -0.9, 1.96, -1.66));
+  ethGroup.add(box(0.38, 0.26, 0.22, new THREE.MeshBasicMaterial({ color: 0xffb020 }), 0.9, 1.96, -1.66));
   layerCarrier.add(ethGroup);
   regPart("eth", ethGroup, new THREE.Vector3(0, 2.2, -1.2));
 
   // 4× USB 3.2 Type-A Ports (Two Dual-Stack Cages) — Interactive Part ("usb")
   const usbGroup = new THREE.Group();
-  usbGroup.position.set(-0.6, 0.22, -6.35);
-  [-1.8, 1.8].forEach(x => {
-    usbGroup.add(box(2.75, 2.15, 3.15, alumMat, x, 1.06, 0, 0x64748b));
-    usbGroup.add(box(2.1, 0.52, 0.3, darkMat, x, 0.63, -1.51));
-    usbGroup.add(box(2.1, 0.52, 0.3, darkMat, x, 1.43, -1.51));
-    usbGroup.add(box(1.9, 0.19, 0.38, usbBlueMat, x, 0.70, -1.53));
-    usbGroup.add(box(1.9, 0.19, 0.38, usbBlueMat, x, 1.50, -1.53));
+  usbGroup.position.set(11.5, 0.22, 0.55);
+  usbGroup.rotation.y = -Math.PI / 2;
+  [-1.4, 1.4].forEach(x => {
+    usbGroup.add(box(2.75, 2.15, 3.15, alumMat, x, 1.06, 0, EDGE_STEEL));
+    [0.63, 1.43].forEach(y => {
+      usbGroup.add(box(2.1, 0.52, 0.3, darkMat, x, y, -1.51));
+      usbGroup.add(box(1.9, 0.19, 0.38, usbBlueMat, x, y + 0.07, -1.53));
+    });
   });
   layerCarrier.add(usbGroup);
   regPart("usb", usbGroup, new THREE.Vector3(0, 2.1, -1.2));
 
   // Full-Size DisplayPort Output (DP) — Interactive Part ("dp")
   const dpGroup = new THREE.Group();
-  dpGroup.position.set(4.7, 0.22, -6.55);
-  dpGroup.add(box(2.65, 1.15, 2.6, alumMat, 0, 0.56, 0, 0x64748b));
+  dpGroup.position.set(11.75, 0.22, -4.3);
+  dpGroup.rotation.y = -Math.PI / 2;
+  dpGroup.add(box(2.65, 1.15, 2.6, alumMat, 0, 0.56, 0, EDGE_STEEL));
   dpGroup.add(box(2.1, 0.56, 0.3, darkMat, 0, 0.56, -1.28));
+  dpGroup.add(box(1.5, 0.12, 0.34, silverMat, 0, 0.36, -1.3));
   layerCarrier.add(dpGroup);
   regPart("dp", dpGroup, new THREE.Vector3(0, 1.25, -1.0));
 
-  // USB-C Debug Port & CSI Camera Headers
-  layerCarrier.add(box(1.65, 0.72, 1.85, alumMat, 7.6, 0.58, -6.95, 0x64748b));
-  layerCarrier.add(box(1.15, 0.34, 0.26, darkMat, 7.6, 0.58, -7.84));
-
-  [-1.2, 2.2].forEach(z => {
-    layerCarrier.add(box(1.1, 0.68, 2.65, ivoryMat, 9.25, 0.56, z, 0x94a3b8));
-    layerCarrier.add(box(0.32, 0.78, 2.45, darkMat, 9.56, 0.64, z));
+  // CAM0 / CAM1 MIPI-CSI ribbon connectors, front edge
+  [[-6.0, "CAM0"], [-2.6, "CAM1"]].forEach(([x, name]) => {
+    layerCarrier.add(box(2.65, 0.62, 1.1, ivoryMat, x, 0.52, -8.4, 0xb8c0c8));
+    layerCarrier.add(box(2.45, 0.78, 0.32, darkMat, x, 0.6, -8.0));
+    const lab = makeLabel(name, 1.5, 0.42);
+    lab.position.set(x + 0.1, 0.25, -7.3);
+    layerCarrier.add(lab);
   });
 
   const statusLedMat = new THREE.MeshBasicMaterial({ color: 0x76b900 });
   const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), statusLedMat);
-  statusLed.position.set(-9.1, 0.64, 6.95);
+  statusLed.position.set(-11.2, 0.64, 8.4);
   layerCarrier.add(statusLed);
 
-  // Power Input & INA3221 VRM — Interactive Part ("psu")
+  // Power Input (DC barrel jack) & INA3221 VRM — Interactive Part ("psu"), front-right corner
   const psuGroup = new THREE.Group();
-  psuGroup.position.set(-8.55, 0.22, 1.2);
-  psuGroup.add(box(2.85, 2.05, 2.45, darkMat, 0, 1.02, 0, 0xf59e0b));
+  psuGroup.position.set(9.5, 0.22, -7.9);
+  psuGroup.rotation.y = -Math.PI / 2;
+  psuGroup.add(box(2.85, 2.05, 2.45, plasticMat, 0, 1.02, 0, 0xffb020));
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.45, 24), amberMat);
   collar.rotation.z = Math.PI / 2;
   collar.position.set(-1.35, 1.02, 0);
@@ -2272,14 +2791,14 @@
   const dcPin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.08, 16), goldMat);
   dcPin.rotation.z = Math.PI / 2;
   dcPin.position.set(-0.08, 1.02, 0);
-  [-2.55, -4.1].forEach(z => {
+  [4.2, 5.4].forEach(z => {
     const toroid = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.28, 16, 32), copperMat);
     toroid.rotation.x = Math.PI / 2;
     toroid.position.set(0.42, 0.44, z);
     psuGroup.add(toroid);
   });
-  psuGroup.add(box(0.42, 0.18, 6.8, amberMat, 1.55, 0.12, -1.1, 0x92400e));
-  [-1.35, 2.15].forEach(z => {
+  psuGroup.add(box(0.42, 0.18, 6.6, amberMat, 1.55, 0.12, 2.2, 0x92400e));
+  [1.9, 2.8].forEach(z => {
     const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.88, 20), copperMat);
     capBody.position.set(0.85, 0.44, z);
     const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.14, 20), silverMat);
@@ -2289,11 +2808,29 @@
   psuGroup.add(collar, dcSleeve, dcPin);
   layerCarrier.add(psuGroup);
   regPart("psu", psuGroup, new THREE.Vector3(-0.6, 1.45, 0.4));
+  regPart("pcb", carrierPCB, new THREE.Vector3(-0.5, 0.5, -7.2));
+
+  /* --- Board detail: SO-DIMM connector and corner screws --- */
+  // SO-DIMM edge connector the Orin Nano module plugs into
+  const dimmConn = box(13.4, 0.72, 1.05, plasticMat, 0, 0.58, 2.95, 0x6b7783);
+  layerCarrier.add(dimmConn);
+  layerCarrier.add(box(13.0, 0.05, 0.42, goldMat, 0, 0.96, 2.95));
+  [-6.9, 6.9].forEach(x => layerCarrier.add(box(0.28, 1.0, 1.25, silverMat, x, 0.7, 2.95, EDGE_STEEL)));
+
+  // Chrome screw heads (Phillips) on the corner standoffs
+  [[-12.2, -8.6], [12.2, -8.6], [-12.2, 8.6], [12.2, 8.6]].forEach(([x, z]) => {
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 20), alumMat);
+    head.position.set(x, 0.58, z);
+    layerCarrier.add(head);
+    layerCarrier.add(box(0.5, 0.04, 0.09, darkMat, x, 0.64, z));
+    layerCarrier.add(box(0.09, 0.04, 0.5, darkMat, x, 0.64, z));
+  });
 
   /* --- LAYER 1B: NVMe M.2 2280 SSD --- */
   const layerSSD = regLayer(new THREE.Group(), 0.56, 2.0);
   const ssdGroup = new THREE.Group();
-  ssdGroup.position.set(3.4, 0.14, 5.25);
+  ssdGroup.position.set(-10.4, 0.14, -1.1);
+  ssdGroup.rotation.y = Math.PI / 2;
   ssdGroup.add(box(0.95, 0.56, 2.6, darkMat, -4.15, 0.18, 0, 0x64748b));
   ssdGroup.add(box(8.1, 0.18, 2.28, new THREE.MeshStandardMaterial({
     map: makeSSDTexture(),
@@ -2309,7 +2846,7 @@
   ssdScrew.position.set(4.1, 0.28, 0);
   ssdGroup.add(ssdScrew);
   layerSSD.add(ssdGroup);
-  regPart("ssd", ssdGroup, new THREE.Vector3(1.6, 0.65, 0));
+  regPart("ssd", ssdGroup, new THREE.Vector3(0, 0.8, 0));
 
   /* --- LAYER 2: Orin Nano SO-DIMM Module --- */
   const layerModule = regLayer(new THREE.Group(), 1.32, 4.35);
@@ -2347,7 +2884,7 @@
     const col = i % 3;
     const row = Math.floor(i / 3);
     const tile = box(0.66, 0.16, 0.88, new THREE.MeshStandardMaterial({
-      color: 0x14b8a6, roughness: 0.25, metalness: 0.28
+      color: 0x00e5c0, roughness: 0.22, metalness: 0.3
     }), -1.12 + col * 0.74, 0.40, -0.58 + row * 1.16, 0xffffff);
     tile.userData.kind = "core";
     tile.userData.idx = i;
@@ -2356,7 +2893,7 @@
 
   socGroup.add(box(1.18, 0.14, 2.48, new THREE.MeshStandardMaterial({ color: 0x76b900, roughness: 0.25 }), 1.02, 0.36, 0, 0xd9f99d));
   const gpuTile = box(0.94, 0.18, 2.22, new THREE.MeshStandardMaterial({
-    color: 0x76b900, roughness: 0.22, metalness: 0.35
+    color: 0x9be000, roughness: 0.2, metalness: 0.35
   }), 1.02, 0.43, 0, 0xffffff);
   gpuTile.userData.kind = "gpu";
   socGroup.add(gpuTile);
@@ -2378,13 +2915,13 @@
   const layerHeatsink = regLayer(new THREE.Group(), 2.12, 6.95);
 
   const hsMat = new THREE.MeshPhysicalMaterial({
-    color: 0x37414b,
-    metalness: 0.10,
-    roughness: 0.48,
+    color: 0x1c2024,
+    metalness: 0.30,
+    roughness: 0.42,
     clearcoat: 0.15,
     envMapIntensity: 0.05,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.34,
     depthWrite: false
   });
   const hsCopperMat = new THREE.MeshPhysicalMaterial({
@@ -2397,11 +2934,12 @@
   });
 
   layerHeatsink.add(box(12.2, 0.28, 8.2, hsCopperMat, 0, 0.0, -1.1));
-  layerHeatsink.add(box(12.6, 0.38, 8.5, hsMat, 0, 0.33, -1.1));
+  layerHeatsink.add(box(12.6, 0.38, 8.5, hsMat, 0, 0.33, -1.1, 0x76b900));
+  layerHeatsink.add(box(13.0, 0.14, 8.9, hsMat, 0, 0.12, -1.1, 0x8793a0));
   const FIN_COUNT = 14;
   for (let i = 0; i < FIN_COUNT; i++) {
     const x = -5.85 + i * (11.7 / (FIN_COUNT - 1));
-    layerHeatsink.add(box(0.30, 1.55, 8.5, hsMat, x, 1.25, -1.1));
+    layerHeatsink.add(box(0.30, 1.55, 8.5, hsMat, x, 1.25, -1.1, 0x8793a0));
   }
   [[-5.6, -4.7], [5.6, -4.7], [-5.6, 2.5], [5.6, 2.5]].forEach(([x, z]) => {
     const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 6), alumMat);
@@ -2409,29 +2947,55 @@
     layerHeatsink.add(scr);
   });
 
+  // NVIDIA wordmark plate on the heatsink top
+  const logoCanvas = document.createElement("canvas");
+  logoCanvas.width = 512; logoCanvas.height = 128;
+  (function () {
+    const c = logoCanvas.getContext("2d");
+    c.fillStyle = "#76b900";
+    c.fillRect(0, 0, 512, 128);
+    c.fillStyle = "#0b1400";
+    c.font = "800 78px 'Instrument Sans', Arial, sans-serif";
+    c.textBaseline = "middle";
+    c.textAlign = "center";
+    c.fillText("NVIDIA", 256, 68);
+  })();
+  const logoTex = new THREE.CanvasTexture(logoCanvas);
+  logoTex.encoding = THREE.sRGBEncoding;
+  const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, opacity: 0.7 });
+  const logoPlate = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), logoMat);
+  logoPlate.rotation.x = -Math.PI / 2;
+  logoPlate.position.set(4.7, 2.06, -3.6);
+  layerHeatsink.add(logoPlate);
+
   /* --- LAYER 4: Axial PWM Fan --- */
   const layerFan = regLayer(new THREE.Group(), 4.04, 9.65);
   const fanGroup = new THREE.Group();
   fanGroup.position.set(0, 0, -1.1);
 
-  const shroudMat = new THREE.MeshStandardMaterial({ color: 0x343c46, roughness: 0.52, metalness: 0.12, envMapIntensity: 0.12, side: THREE.DoubleSide });
+  const shroudMat = new THREE.MeshStandardMaterial({ color: 0x101316, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.12, side: THREE.DoubleSide });
   const shroudOuter = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.48, 0.70, 48, 1, true), shroudMat);
-  const shroudTopRing = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.14, 14, 48), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.48, metalness: 0.14, envMapIntensity: 0.12 }));
+  const shroudTopRing = new THREE.Mesh(new THREE.TorusGeometry(3.42, 0.14, 14, 48), new THREE.MeshStandardMaterial({ color: 0x76b900, roughness: 0.4, metalness: 0.14, envMapIntensity: 0.12 }));
   shroudTopRing.rotation.x = Math.PI / 2;
   shroudTopRing.position.y = 0.33;
-  const shroudFloor = new THREE.Mesh(new THREE.RingGeometry(1.1, 3.48, 48), new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.65, side: THREE.DoubleSide }));
+  const shroudFloor = new THREE.Mesh(new THREE.RingGeometry(1.1, 3.48, 48), new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.65, side: THREE.DoubleSide }));
   shroudFloor.rotation.x = -Math.PI / 2;
   shroudFloor.position.y = -0.33;
   fanGroup.add(shroudOuter, shroudTopRing, shroudFloor);
+  [0, Math.PI / 2].forEach(a => {
+    const spoke = box(6.4, 0.10, 0.22, darkMat, 0, -0.30, 0);
+    spoke.rotation.y = a;
+    fanGroup.add(spoke);
+  });
 
   const rotor = new THREE.Group();
   rotor.position.y = 0.05;
-  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.46, 32), new THREE.MeshStandardMaterial({ color: 0x252c36, roughness: 0.38 })));
+  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.46, 32), new THREE.MeshStandardMaterial({ color: 0x0c0e10, roughness: 0.38 })));
   const nvHub = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x76b900, roughness: 0.26, metalness: 0.15 }));
   nvHub.position.y = 0.25;
   rotor.add(nvHub);
 
-  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x354352, metalness: 0.02, roughness: 0.78, envMapIntensity: 0.08 });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x2a3238, metalness: 0.05, roughness: 0.6, envMapIntensity: 0.08 });
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     const blade = box(0.44, 0.10, 2.18, bladeMat, Math.sin(a) * 1.96, 0.02, Math.cos(a) * 1.96, 0x94a3b8);
@@ -2527,12 +3091,12 @@
 
   const scanGroup = new THREE.Group();
   const scanPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 18),
+    new THREE.PlaneGeometry(30, 22),
     new THREE.MeshBasicMaterial({ color: 0x76b900, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
   );
   scanPlane.rotation.x = -Math.PI / 2;
   const scanBorder = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.PlaneGeometry(22, 18)),
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(30, 22)),
     new THREE.LineBasicMaterial({ color: 0xa3e635 })
   );
   scanBorder.rotation.x = -Math.PI / 2;
@@ -2615,6 +3179,9 @@
      7. VIEW MODES, THEMES, HEATSINK FINISHES, ERGONOMIC DOCK & 3D CALLOUTS
      ========================================================================== */
   let viewMode = "xray";
+  let xrayOpacity = 0.34;
+  let showPinValues = false;
+  let pcbScanPromise = null;
   let airflowOverride = null;
   let explodeTarget = 0;
   let explodeCurrent = 0;
@@ -2629,6 +3196,8 @@
     const visible = airflowOverride !== null ? airflowOverride : (viewMode === "thermal");
     airParticles.visible = visible;
     $("#airflowBtn").setAttribute("aria-pressed", String(visible));
+    const hf = document.getElementById("heatFlowBtn");
+    if (hf) hf.setAttribute("aria-pressed", String(visible));
   }
 
   function setViewMode(m) {
@@ -2637,16 +3206,17 @@
       btn.setAttribute("aria-pressed", btn.dataset.mode === m ? "true" : "false");
     });
     if (m === "showcase") {
-      hsMat.opacity = 1.0; hsMat.depthWrite = true;
+      hsMat.opacity = 1.0; hsMat.depthWrite = true; logoMat.opacity = 1;
       hsCopperMat.opacity = 1.0; hsCopperMat.depthWrite = true;
     } else if (m === "xray") {
-      hsMat.opacity = 0.18; hsMat.depthWrite = false;
-      hsCopperMat.opacity = 0.24; hsCopperMat.depthWrite = false;
+      hsMat.opacity = xrayOpacity; hsMat.depthWrite = false; logoMat.opacity = 0.7;
+      hsCopperMat.opacity = xrayOpacity * 0.9; hsCopperMat.depthWrite = false;
     } else if (m === "thermal") {
-      hsMat.opacity = 0.035; hsMat.depthWrite = false;
+      hsMat.opacity = 0.035; hsMat.depthWrite = false; logoMat.opacity = 0.12;
       hsCopperMat.opacity = 0.05; hsCopperMat.depthWrite = false;
     }
     syncAirflowVisibility();
+    updateModeTools();
   }
   document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => setViewMode(b.dataset.mode); });
 
@@ -2688,37 +3258,44 @@
 
   $("#finishSel").onchange = e => {
     if (e.target.value === "titanium") {
-      hsMat.color.setHex(0x7f8d9b); hsMat.metalness = 0.12; hsMat.roughness = 0.42;
+      hsMat.color.setHex(0x8e9ba8); hsMat.metalness = 0.35; hsMat.roughness = 0.38;
     } else {
-      hsMat.color.setHex(0x37414b); hsMat.metalness = 0.10; hsMat.roughness = 0.48;
+      hsMat.color.setHex(0x1c2024); hsMat.metalness = 0.30; hsMat.roughness = 0.42;
     }
     toast("Heatsink finish: " + e.target.selectedOptions[0].text);
   };
 
-  $("#envSel").onchange = e => {
-    const v = e.target.value;
-    document.body.classList.remove("theme-charcoal", "theme-cad");
-    if (v === "slate") {
-      hemiLight.intensity = 0.50;
-      keyLight.intensity = 0.78;
-      shadowFloor.material.opacity = 0.20;
-      setFloorGrid(0x8899ab, 0xa2b1c0, 0.45);
-    } else if (v === "charcoal") {
-      document.body.classList.add("theme-charcoal");
-      hemiLight.intensity = 0.36;
-      keyLight.intensity = 0.76;
-      shadowFloor.material.opacity = 0.32;
-      setFloorGrid(0x526378, 0x3b4757, 0.42);
-    } else if (v === "cad") {
-      document.body.classList.add("theme-cad");
-      hemiLight.intensity = 0.36;
-      keyLight.intensity = 0.72;
-      shadowFloor.material.opacity = 0.28;
-      setFloorGrid(0x60a5fa, 0x38618c, 0.45);
-    }
-    updateChartTheme();
-    toast("Theme: " + e.target.selectedOptions[0].text);
+  const THEMES = {
+    dark:     { dark: true,  hemi: 0.34, key: 0.74, floor: 0.38, grid: [0x5a7a22, 0x2c3a28, 0.50] },
+    light:    { dark: false, hemi: 0.56, key: 0.80, floor: 0.20, grid: [0x0a0a0a, 0x3d4349, 0.62] },
+    charcoal: { dark: true,  hemi: 0.36, key: 0.76, floor: 0.32, grid: [0x526378, 0x3b4757, 0.42] },
+    midnight: { dark: true,  hemi: 0.32, key: 0.74, floor: 0.40, grid: [0x2f4670, 0x1c2a45, 0.45] },
+    emerald:  { dark: true,  hemi: 0.32, key: 0.74, floor: 0.40, grid: [0x3f7a35, 0x1f3d29, 0.45] },
+    cad:      { dark: true,  hemi: 0.36, key: 0.72, floor: 0.28, grid: [0x60a5fa, 0x38618c, 0.45] }
   };
+  let currentTheme = "dark";
+
+  function applyTheme(name, announce) {
+    const t = THEMES[name] || THEMES.dark;
+    if (!THEMES[name]) name = "dark";
+    currentTheme = name;
+    document.body.className = document.body.className.replace(/\btheme-\S+/g, "").trim();
+    document.body.classList.add("theme-" + name);
+    hemiLight.intensity = t.hemi;
+    keyLight.intensity = t.key;
+    shadowFloor.material.opacity = t.floor;
+    accentLight.intensity = t.dark ? 0.35 : 0.12;
+    setFloorGrid(t.grid[0], t.grid[1], t.grid[2]);
+    $("#envSel").value = name;
+    const tt = $("#themeToggle");
+    if (tt) tt.textContent = t.dark ? "☀" : "☾";
+    try { localStorage.setItem("jetson-theme", name); } catch (_) {}
+    updateChartTheme();
+    if (announce) toast("Theme: " + $("#envSel").selectedOptions[0].text);
+  }
+
+  $("#envSel").onchange = e => applyTheme(e.target.value, true);
+  $("#themeToggle").onclick = () => applyTheme(THEMES[currentTheme].dark ? "light" : "dark", true);
 
   $("#faultSel").onchange = e => {
     simFault = e.target.value;
@@ -2732,7 +3309,7 @@
       camera.position.copy(pos);
       controls.target.copy(tgt);
     } else {
-      camAnimFrames = 70;
+      camAnimFrames = 1.6;
     }
   }
   document.querySelectorAll("[data-cam]").forEach(btn => {
@@ -2780,7 +3357,8 @@
     usb:  [0, -48],
     eth:  [-78, -36],
     dp:   [78, -34],
-    gpio: [-58, 30]
+    gpio: [-58, 30],
+    pcb:  [-84, 26]
   };
 
   const projVec = new THREE.Vector3();
@@ -2815,6 +3393,8 @@
       el.btn.style.left = lx + "px";
       el.btn.style.top = ly + "px";
       el.btn.classList.toggle("active", selectedPart === k);
+      const txt = META[k].shortName + (showPinValues && gotData ? " · " + shortVal(k) : "");
+      if (el.btn.lastChild.textContent !== txt) el.btn.lastChild.textContent = txt;
 
       el.line.style.display = "block";
       el.line.setAttribute("x1", ax); el.line.setAttribute("y1", ay);
@@ -2877,6 +3457,8 @@
 
     refreshUI();
 
+    if (p === "pcb" && !pcbBusy && (!pcbReport || Date.now() / 1000 - pcbReport.ts > 30)) runPcbDiagnosis("select");
+
     const inspCard = $("#inspectorCard");
     if (inspCard) {
       inspCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -2916,6 +3498,16 @@
       });
       html += "</div>";
       boxEl.innerHTML = html;
+    } else if (selectedPart === "pcb") {
+      if (!pcbReport) {
+        boxEl.innerHTML = `<p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${pcbBusy ? "Scanning the carrier PCB…" : "No PCB scan yet."}</p>`;
+      } else {
+        const rows = pcbReport.checks.map(c => `<li class="pcb-row ${c.status}"><span class="pcb-dot"></span><span class="pcb-name">${esc(c.name)}</span><span class="pcb-detail">${esc(c.detail)}</span></li>`).join("");
+        boxEl.innerHTML = `<ul class="pcb-list static">${rows}</ul>
+          <div class="pcb-actions"><button class="jai-btn" type="button" id="pcbInspRerun">Re-scan PCB</button></div>`;
+        const rr = $("#pcbInspRerun");
+        if (rr) rr.onclick = () => runPcbDiagnosis("select");
+      }
     } else if (selectedPart === "usb") {
       const ports = (S.usb && S.usb.ports) || [];
       let html = '<div class="usb-grid">';
@@ -3010,7 +3602,7 @@
       ? "Waiting for telemetry"
       : issues.length
         ? `${issues.length} ${issues.length > 1 ? "alerts" : "alert"}: ${issues.join(", ")}`
-        : "All 9 subsystems nominal";
+        : "All 10 subsystems nominal";
 
     $("#subTelemetry").textContent = gotData
       ? `TMAX ${f0(S.tmax)}°C · GPU ${f0(S.gpu)}% · USB ${(S.usb || {}).connected_count ?? 0}/4 · GPIO 40P`
@@ -3224,9 +3816,9 @@
   const c6 = new Chart($("#c6"), {
     type: "radar",
     data: {
-      labels: ["SoC", "RAM", "Fan", "NVMe", "Power", "USB 4×", "Ethernet", "DP", "GPIO 40P"],
+      labels: ["SoC", "RAM", "Fan", "NVMe", "Power", "USB 4×", "Ethernet", "DP", "GPIO 40P", "PCB"],
       datasets: [{
-        data: [100, 100, 100, 100, 100, 100, 100, 100, 100],
+        data: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
         borderColor: "#65a30d",
         backgroundColor: "rgba(118, 185, 0, 0.22)",
         borderWidth: 2,
@@ -3313,6 +3905,7 @@
     scanBtn.disabled = true;
     scanBtn.textContent = "Scanning…";
     KEYS.forEach(k => parts[k].hit = false);
+    pcbScanPromise = modeSource === "live" ? runPcbDiagnosis("scan") : null;
 
     if (calm) {
       finishScan();
@@ -3328,8 +3921,14 @@
     scanBtn.disabled = false;
     scanBtn.textContent = "Run Diagnosis";
     const { score, n } = refreshUI();
-    populateReport(score, n);
-    toast(n ? `${n} ${n > 1 ? "issues" : "issue"} detected — report at top of sidebar.` : `Scan complete · Score ${score}/100 · All 9 subsystems healthy.`);
+    const waitPcb = pcbScanPromise
+      ? Promise.race([pcbScanPromise, new Promise(r => setTimeout(r, 5000))])
+      : Promise.resolve();
+    waitPcb.then(() => {
+      const r = refreshUI();
+      populateReport(r.score, r.n);
+    });
+    toast(n ? `${n} ${n > 1 ? "issues" : "issue"} detected — report at top of sidebar.` : `Scan complete · Score ${score}/100 · All 10 subsystems healthy.`);
   }
 
   async function populateReport(score, n) {
@@ -3361,7 +3960,7 @@
     const gpio = S.gpio || {};
     const activeUsb = (usb.ports || []).filter(p => p.connected).map(p => `#${p.port} ${p.device}`).join(", ") || "None plugged";
 
-    add(`Overall health: ${score}/100 (${n ? n + " subsystem alerts" : "all 9 subsystems healthy"})`);
+    add(`Overall health: ${score}/100 (${n ? n + " subsystem alerts" : "all 10 subsystems healthy"})`);
     add(`SoC & Thermals: Tmax ${f0(S.tmax)}°C · CPU ${f0(S.cpu)}% @ ${has(S.freq) ? S.freq + " MHz" : "n/a"} · GPU ${f0(S.gpu)}%`);
     add(`Memory & NVMe: RAM ${f0(S.mem)}% · Swap ${f0(S.swap)}% · NVMe ${f0(S.disk)}% (${S.disk_free_gb} GB free)`);
     add(`Cooling & Power: Fan ${f0(S.rpm)} RPM (${f0(S.pwm)}% PWM) · Power ${has(S.pwr) ? S.pwr.toFixed(1) + " W" : "n/a"}`);
@@ -3369,7 +3968,12 @@
     add(`Ethernet (${eth.iface || "eth0"}): ${eth.summary || "n/a"} · IP ${eth.ip || "n/a"} · RX/TX Err ${eth.rx_errors ?? 0}/${eth.tx_errors ?? 0}`);
     add(`DisplayPort (${dp.connector || "DP-1"}): ${dp.summary || "n/a"}`);
     add(`40-Pin GPIO Header: ${gpio.summary || "40 Pins Verified"}`);
-    KEYS.forEach(p => { if (lvl(p) > 0) add(`${META[p].name}: ${META[p].tip[lvl(p)]}`, "e"); });
+    if (pcbReport) {
+      add(`Carrier PCB: ${pcbReport.score}/100 · ${pcbReport.checks.length} checks · ${pcbReport.warn} warnings · ${pcbReport.crit} critical`);
+      pcbReport.checks.forEach(c => add(`PCB · ${c.name}: ${c.detail}`, c.status === "ok" ? "" : "e"));
+      (pcbReport.log || []).slice(-3).forEach(l => add(l, "e"));
+    }
+    KEYS.forEach(p => { if (p !== "pcb" && lvl(p) > 0) add(`${META[p].name}: ${META[p].tip[lvl(p)]}`, "e"); });
 
     if (modeSource === "live") {
       try {
@@ -3442,18 +4046,20 @@
   const baseTarget = new THREE.Color();
   let lastFrame = performance.now();
 
+  let rotorRate = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min((now - lastFrame) / 1000, 0.05);
     lastFrame = now;
 
     if (camAnimFrames > 0) {
-      camAnimFrames--;
-      camera.position.lerp(camGoal.pos, 0.11);
-      controls.target.lerp(camGoal.tgt, 0.11);
+      camAnimFrames -= dt;
+      const ck = 1 - Math.exp(-dt * 5.5);
+      camera.position.lerp(camGoal.pos, ck);
+      controls.target.lerp(camGoal.tgt, ck);
     }
 
-    explodeCurrent = calm ? explodeTarget : lerp(explodeCurrent, explodeTarget, 0.12);
+    explodeCurrent = calm ? explodeTarget : lerp(explodeCurrent, explodeTarget, 1 - Math.exp(-dt * 7));
     layers.forEach(l => {
       l.group.position.y = l.baseY + explodeCurrent * l.explodeOffset;
     });
@@ -3461,7 +4067,8 @@
 
     if (gotData && !calm) {
       const rate = has(S.rpm) ? S.rpm / 380 : Math.max(0, (S.pwm || 0) * 0.15);
-      rotor.rotation.y += dt * rate;
+      rotorRate += (rate - rotorRate) * (1 - Math.exp(-dt * 2.2));
+      rotor.rotation.y += dt * rotorRate;
     }
 
     updateAirflow(dt, explodeCurrent);
@@ -3528,8 +4135,13 @@
     renderer.render(scene, camera);
   }
 
-  // Default to Charcoal Lab theme on boot
-  updateChartTheme();
+  // Boot theme: saved choice, else the OS light/dark preference
+  let bootTheme = null;
+  try { bootTheme = localStorage.getItem("jetson-theme"); } catch (_) {}
+  if (!THEMES[bootTheme]) {
+    bootTheme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  applyTheme(bootTheme, false);
   applyOverlays();
   poll();
   setInterval(poll, 2200);
@@ -3553,6 +4165,37 @@
   const jaiSendBtn = $("#jaiSendBtn");
   const jaiHistory = [];
   let jaiBusy = false;
+  let jaiLimit = 8192;
+  const jaiUsageFill = $("#jaiUsageFill");
+  const jaiUsageText = $("#jaiUsageText");
+  const jaiUsageNote = $("#jaiUsageNote");
+  const jaiUsageTrack = $("#jaiUsageTrack");
+
+  // ~4 characters per token, plus a small per-message overhead.
+  function jaiTokens() {
+    return jaiHistory.reduce((n, m) => n + Math.ceil(String(m.content).length / 4) + 4, 0);
+  }
+
+  function jaiRenderUsage() {
+    const used = jaiTokens();
+    const pct = clamp(used / jaiLimit * 100, 0, 100);
+    jaiUsageFill.style.width = pct.toFixed(1) + "%";
+    jaiUsageFill.classList.toggle("warn", pct >= 70 && pct < 90);
+    jaiUsageFill.classList.toggle("crit", pct >= 90);
+    jaiUsageText.textContent = Math.min(used, jaiLimit).toLocaleString() + " / " + jaiLimit.toLocaleString() + " tokens";
+    jaiUsageTrack.setAttribute("aria-valuenow", Math.round(pct));
+  }
+
+  // When the budget is full, start a fresh conversation automatically.
+  function jaiAutoReset() {
+    if (jaiTokens() < jaiLimit) return;
+    jaiHistory.length = 0;
+    jaiAdd("system notice", "Context limit reached — conversation reset automatically. Keep going!");
+    jaiUsageNote.textContent = "Context was full and has been reset.";
+    jaiUsageNote.classList.add("reset");
+    setTimeout(() => jaiUsageNote.classList.remove("reset"), 4000);
+    jaiRenderUsage();
+  }
 
   function jaiAdd(role, text) {
     const div = document.createElement("div");
@@ -3563,11 +4206,38 @@
     return div;
   }
 
+  // Animated "thinking" bubble: bouncing dots, shimmering label, elapsed seconds, sweeping bar.
+  function jaiThinking(label) {
+    const div = document.createElement("div");
+    div.className = "jai-msg assistant jai-thinking";
+    div.setAttribute("role", "status");
+    div.setAttribute("aria-live", "polite");
+    div.innerHTML = '<span class="jt-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="jt-label"></span><span class="jt-time mono"></span><span class="jt-bar" aria-hidden="true"></span>';
+    div.querySelector(".jt-label").textContent = label || "Thinking";
+    const timeEl = div.querySelector(".jt-time");
+    const t0 = Date.now();
+    div._timer = setInterval(() => {
+      const sec = Math.floor((Date.now() - t0) / 1000);
+      timeEl.textContent = sec >= 2 ? sec + "s" : "";
+    }, 500);
+    jaiLog.appendChild(div);
+    jaiLog.scrollTop = jaiLog.scrollHeight;
+    return div;
+  }
+
+  function jaiStopThinking(el) {
+    if (!el) return;
+    clearInterval(el._timer);
+    el.remove();
+  }
+
   function jaiSetBusy(b) {
     jaiBusy = b;
     jaiDiagBtn.disabled = b;
     jaiSendBtn.disabled = b;
     jaiStatePill.textContent = b ? "Thinking…" : "Ready";
+    jaiStatePill.classList.toggle("busy", b);
   }
 
   function openJaiPanel() {
@@ -3607,6 +4277,7 @@
   jaiClearBtn.addEventListener("click", () => {
     jaiHistory.length = 0;
     jaiLog.innerHTML = '<div class="jai-msg system">Conversation cleared. Ask a question or pick a topic.</div>';
+    jaiRenderUsage();
   });
 
   // Pointer drag-to-move for AI Assistant window
@@ -3663,20 +4334,24 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    if (data.usage && data.usage.limit > 0) jaiLimit = data.usage.limit;
     return data.reply || data.answer || data.response || data.diagnosis || JSON.stringify(data);
   }
 
   async function jaiDiagnose() {
     if (jaiBusy) return;
     jaiSetBusy(true);
-    const waitEl = jaiAdd("system", "Analyzing live Jetson telemetry, USB ports, Ethernet, DisplayPort & 40-pin GPIO…");
+    const waitEl = jaiThinking("Analyzing live telemetry, ports & PCB");
     try {
       const reply = await jaiPost("/api/diagnose", {});
-      waitEl.remove();
+      jaiStopThinking(waitEl);
       jaiAdd("assistant", reply);
       jaiHistory.push({ role: "assistant", content: reply });
+      jaiRenderUsage();
+      jaiAutoReset();
     } catch (err) {
-      waitEl.textContent = "Error: " + err.message;
+      jaiStopThinking(waitEl);
+      jaiAdd("system", "Error: " + err.message);
     } finally {
       jaiSetBusy(false);
     }
@@ -3687,21 +4362,26 @@
     if (!q || jaiBusy) return;
     jaiAdd("user", q);
     jaiHistory.push({ role: "user", content: q });
+    jaiRenderUsage();
     jaiInput.value = "";
     jaiSetBusy(true);
-    const waitEl = jaiAdd("system", "Thinking…");
+    const waitEl = jaiThinking("Thinking");
     try {
       const reply = await jaiPost("/api/chat", { message: q, messages: jaiHistory.slice(-10) });
-      waitEl.remove();
+      jaiStopThinking(waitEl);
       jaiAdd("assistant", reply);
       jaiHistory.push({ role: "assistant", content: reply });
+      jaiRenderUsage();
+      jaiAutoReset();
     } catch (err) {
-      waitEl.textContent = "Error: " + err.message;
+      jaiStopThinking(waitEl);
+      jaiAdd("system", "Error: " + err.message);
     } finally {
       jaiSetBusy(false);
     }
   }
 
+  jaiRenderUsage();
   jaiDiagBtn.addEventListener("click", jaiDiagnose);
   jaiPanel.querySelectorAll("[data-q]").forEach(btn => {
     btn.addEventListener("click", () => jaiSend(btn.getAttribute("data-q")));
@@ -3710,6 +4390,221 @@
     e.preventDefault();
     jaiSend(jaiInput.value);
   });
+  /* ==========================================================================
+     14. PCB SCAN (folded into Run Diagnosis) + VIEW-MODE TOOLS
+     ========================================================================== */
+  const PCB_HEX = { ok: 0x76b900, warn: 0xf5a524, crit: 0xef4444 };
+  const pcbEdge = carrierPCB.children.find(c => c.isLineSegments);
+
+  function pcbTint(status) {
+    if (!pcbEdge) return;
+    pcbEdge.material.color.setHex(PCB_HEX[status] || 0x76b900);
+    pcbEdge.material.opacity = 0.95;
+  }
+
+  // mode: "scan" (called by Run Diagnosis) or "select" (PCB clicked in 3D / inspector re-scan)
+  async function runPcbDiagnosis(mode) {
+    if (pcbBusy) return pcbScanPromise;
+    pcbBusy = true;
+    refreshUI();
+    if (pcbEdge) { pcbEdge.material.color.setHex(0xa3e635); pcbEdge.material.opacity = 1; }
+    try {
+      const res = await fetch("/api/pcb", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      pcbReport = data;
+      pcbTint(data.status);
+      if (mode === "select") toast(data.status === "ok" ? `PCB healthy · ${data.score}/100` : `PCB: ${data.crit + data.warn} issue(s) found`);
+    } catch (err) {
+      pcbTint("ok");
+      if (mode === "select") toast("PCB diagnosis failed: " + err.message);
+    } finally {
+      pcbBusy = false;
+      refreshUI();
+    }
+  }
+
+  $("#repExplain").addEventListener("click", () => {
+    const lines = [...$("#report").children].map(li => "- " + li.textContent).join("\n");
+    openJaiPanel();
+    jaiSend(`Explain this Jetson diagnosis report and tell me what to do about any warnings:\n${lines}`.slice(0, 7500));
+  });
+
+  /* ---- Mode tools: Showcase / X-Ray / Thermal ---- */
+  const toolGroups = document.querySelectorAll("#modeTools .tool-group");
+  const MODE_NAMES = { showcase: "Showcase", xray: "X-Ray", thermal: "Thermal" };
+
+  function updateModeTools() {
+    toolGroups.forEach(g => { g.hidden = g.dataset.for !== viewMode; });
+    $("#modeToolsTag").textContent = MODE_NAMES[viewMode] || "";
+    $("#thermalLegend").hidden = !(viewMode === "thermal" && legendOn);
+    // X-ray strength only has an effect while X-Ray is active; keep the slider honest
+    $("#xrayStrength").disabled = viewMode !== "xray";
+  }
+  let legendOn = true;
+
+  // Showcase
+  let cinematic = false;
+  $("#cinemaBtn").onclick = () => {
+    cinematic = !cinematic;
+    $("#cinemaBtn").setAttribute("aria-pressed", String(cinematic));
+    controls.autoRotate = cinematic;
+    controls.autoRotateSpeed = 1.1;
+    $("#autoRotateBtn").setAttribute("aria-pressed", String(cinematic));
+    setExplodePct(cinematic ? 45 : 0);
+  };
+  $("#heroBtn").onclick = () => moveCamera(new THREE.Vector3(21, 9.5, 27), new THREE.Vector3(0, 2.0, 0));
+  $("#exposureSlider").oninput = e => { renderer.toneMappingExposure = Number(e.target.value) / 100; };
+  $("#snapBtn").onclick = () => {
+    renderer.render(scene, camera);
+    const a = document.createElement("a");
+    a.download = "jetson-orin-nano-" + viewMode + ".png";
+    a.href = cv.toDataURL("image/png");
+    a.click();
+    toast("Snapshot saved");
+  };
+
+  // X-Ray
+  const LAYER_GROUPS = { carrier: layerCarrier, ssd: layerSSD, module: layerModule, heatsink: layerHeatsink, fan: layerFan };
+  document.querySelectorAll("[data-layer]").forEach(b => {
+    b.onclick = () => {
+      const g = LAYER_GROUPS[b.dataset.layer];
+      g.visible = !g.visible;
+      b.setAttribute("aria-pressed", String(g.visible));
+    };
+  });
+  $("#xrayStrength").oninput = e => {
+    xrayOpacity = Number(e.target.value) / 100;
+    if (viewMode === "xray") {
+      hsMat.opacity = xrayOpacity;
+      hsCopperMat.opacity = xrayOpacity * 0.9;
+    }
+  };
+  let wire = false;
+  $("#wireBtn").onclick = () => {
+    wire = !wire;
+    $("#wireBtn").setAttribute("aria-pressed", String(wire));
+    root.traverse(o => {
+      if (o.isMesh && !o.isInstancedMesh) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(m => { m.wireframe = wire; });
+      }
+    });
+  };
+
+  // Thermal
+  $("#hotBtn").onclick = () => {
+    let best = null, bestV = -1;
+    KEYS.forEach(k => { if (k !== "pcb") { const v = heatNorm(k); if (v > bestV) { bestV = v; best = k; } } });
+    if (!best) return;
+    const wp = new THREE.Vector3();
+    parts[best].obj.getWorldPosition(wp);
+    wp.add(parts[best].calloutLocal);
+    moveCamera(wp.clone().add(new THREE.Vector3(9, 8, 11)), wp);
+    selectPart(best);
+    toast("Hottest subsystem: " + META[best].shortName + " · " + shortVal(best));
+  };
+  $("#pinValBtn").onclick = () => {
+    showPinValues = !showPinValues;
+    $("#pinValBtn").setAttribute("aria-pressed", String(showPinValues));
+  };
+  $("#legendBtn").onclick = () => {
+    legendOn = !legendOn;
+    $("#legendBtn").setAttribute("aria-pressed", String(legendOn));
+    updateModeTools();
+  };
+
+  // Keep the legend marker on the live max temperature
+  setInterval(() => {
+    const t = has(S.tmax) ? S.tmax : null;
+    $("#tlVal").textContent = t === null ? "--°C" : t.toFixed(1) + "°C";
+    if (t !== null) $("#tlMark").style.left = clamp((t - 30) / 65 * 100, 0, 100) + "%";
+  }, 1000);
+
+  /* ==========================================================================
+     15. STRESS TEST SWITCH — CPU/GPU load via /api/stress (auto-stops server-side)
+     ========================================================================== */
+  const stressToggle = $("#stressToggle");
+  const stressSwitchEl = $("#stressSwitch");
+  let stressActive = false;
+  let stressTimer = null;
+  let demoStress = false;
+
+  const fmtClock = sec => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+
+  function applyStress(st) {
+    const was = stressActive;
+    stressActive = !!st.active;
+    stressToggle.checked = stressActive;
+    $("#stressTime").textContent = stressActive ? fmtClock(st.remaining) : "";
+    const badge = $("#stressBadge");
+    badge.hidden = !stressActive;
+    if (stressActive) $("#stressBadgeText").textContent = "STRESS · " + fmtClock(st.remaining);
+    if (was && !stressActive && st.reason && st.reason !== "stopped by user") {
+      toast("Stress test ended: " + st.reason);
+    }
+  }
+
+  async function stressCall(method, body) {
+    const res = await fetch("/api/stress", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+      cache: "no-store"
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || ("HTTP " + res.status)), { data });
+    return data;
+  }
+
+  function scheduleStressPoll() {
+    clearTimeout(stressTimer);
+    stressTimer = setTimeout(async () => {
+      if (modeSource === "live") {
+        try { applyStress(await stressCall("GET")); } catch (_) {}
+      }
+      scheduleStressPoll();
+    }, stressActive ? 1000 : 6000);
+  }
+
+  stressToggle.addEventListener("change", async () => {
+    const want = stressToggle.checked;
+    // Demo mode (no backend): drive the simulated AI-load scenario instead
+    if (modeSource !== "live") {
+      demoStress = want;
+      simFault = want ? "hot" : "normal";
+      $("#faultSel").value = simFault;
+      stressActive = want;
+      $("#stressBadge").hidden = !want;
+      $("#stressBadgeText").textContent = "STRESS · DEMO";
+      toast(want ? "Stress test ON (simulated demo)" : "Stress test OFF");
+      return;
+    }
+    stressSwitchEl.classList.add("busy");
+    try {
+      const st = want
+        ? await stressCall("POST", { action: "start", mode: $("#stressMode").value, seconds: Number($("#stressDur").value) })
+        : await stressCall("POST", { action: "stop" });
+      applyStress(st);
+      toast(want
+        ? `Stress test ON · ${$("#stressMode").selectedOptions[0].text} · auto-stops at ${fmtClock(st.remaining)} or ${st.max_temp}°C`
+        : "Stress test OFF");
+    } catch (err) {
+      stressToggle.checked = stressActive;
+      toast("Stress test: " + err.message);
+    } finally {
+      stressSwitchEl.classList.remove("busy");
+      scheduleStressPoll();
+    }
+  });
+
+  // Sync with the server on load (a run may still be active after a page refresh)
+  setTimeout(async () => {
+    if (modeSource === "live") { try { applyStress(await stressCall("GET")); } catch (_) {} }
+    scheduleStressPoll();
+  }, 1200);
+
+  updateModeTools();
 })();
 </script>
 </body>

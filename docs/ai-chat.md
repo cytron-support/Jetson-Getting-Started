@@ -150,7 +150,7 @@ Set these environment variables before starting the application:
 | `CODEX_MODEL` | empty | Optional model passed to Codex CLI. |
 | `OPENAI_API_KEY` | empty | API key required for non-local OpenAI-compatible endpoints. |
 | `OPENAI_BASE_URL` | local Ollama endpoint, or OpenAI when a key is set | OpenAI-compatible chat completions URL. |
-| `OPENAI_MODEL` | `jetson-spark` locally, or `gpt-4o-mini` with an OpenAI key | Model sent to the configured endpoint. |
+| `OPENAI_MODEL` | `nemotron-3-nano:4b` locally, or `gpt-4o-mini` with an OpenAI key | Model sent to the configured endpoint. |
 | `PORT` | `5000` | Flask listening port. |
 
 The default `ollama` backend calls the configured OpenAI-compatible endpoint,
