@@ -1419,9 +1419,10 @@ def api_pcb():
 # ---------------------------------------------------------------------------
 # Stress test (CPU via stress-ng, GPU via a tiny CUDA burn kernel)
 # ---------------------------------------------------------------------------
-STRESS_MAX_TEMP = float(os.getenv("STRESS_MAX_TEMP", "88"))      # auto-stop above this (°C)
-STRESS_MAX_SECONDS = int(os.getenv("STRESS_MAX_SECONDS", "1800"))  # hard cap per run
-STRESS_DEFAULT_SECONDS = 300
+STRESS_MAX_TEMP = float(os.getenv("STRESS_MAX_TEMP", "80"))      # auto-stop above this (°C)
+STRESS_MAX_SECONDS = int(os.getenv("STRESS_MAX_SECONDS", "600"))  # hard cap per run
+STRESS_COOLDOWN_SECONDS = int(os.getenv("STRESS_COOLDOWN_SECONDS", "600"))  # wait between runs
+STRESS_DEFAULT_SECONDS = 120
 _STRESS_DIR = os.path.join(os.path.expanduser("~"), ".cache", "macmini-stress")
 _NVCC = "/usr/local/cuda/bin/nvcc"
 _GPU_BURN_SRC = r"""
@@ -1448,7 +1449,7 @@ int main() {
 """
 STRESS_MAX_OC_EVENTS = int(os.getenv("STRESS_MAX_OC_EVENTS", "25"))  # new over-current events tolerated per run
 _stress_lock = threading.Lock()
-_stress = {"oc_base": 0, "procs": [], "mode": None, "started": 0.0, "deadline": 0.0, "reason": "", "watchdog": False}
+_stress = {"oc_base": 0, "procs": [], "mode": None, "started": 0.0, "deadline": 0.0, "reason": "", "watchdog": False, "ended": 0.0}
 
 
 def _oc_events():
@@ -1505,6 +1506,7 @@ def _stress_kill_locked(reason):
                 pass
     _stress["procs"] = []
     _stress["mode"] = None
+    _stress["ended"] = time.time()
     _stress["reason"] = reason
 
 
@@ -1549,6 +1551,9 @@ def _stress_start(mode, seconds):
     with _stress_lock:
         if _stress["procs"]:
             return None
+        wait = int(_stress["ended"] + STRESS_COOLDOWN_SECONDS - time.time())
+        if _stress["ended"] and wait > 0:
+            return f"Cooling down - wait {wait // 60}:{wait % 60:02d} before the next stress run."
         _, tmax, _, _ = _temps()
         if tmax is not None and tmax >= STRESS_MAX_TEMP - 5:
             return f"Board is already at {tmax:.0f}°C — let it cool below {STRESS_MAX_TEMP - 5:.0f}°C first."
