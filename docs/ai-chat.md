@@ -124,11 +124,13 @@ The server validates the history before calling a backend:
   `assistant` roles are accepted. The system prompt is always built
   server-side, so clients cannot replace it.
 - Each `content` value is limited to 8000 characters.
-- Only the most recent 20 messages are forwarded, and the last one must come
-  from the user.
+- Only the most recent `MAX_HISTORY_MESSAGES` messages (default 4) are
+  forwarded, and the last one must come from the user. The short history keeps
+  small local models fast.
 
 Requests that break these rules return HTTP 400. On success, the response includes the answer under `reply`,
-`answer`, `response`, and `diagnosis`. Backend errors return HTTP 500 with an
+`answer`, `response`, and `diagnosis`, plus `usage` (`{"used", "limit"}` tokens)
+that drives the chat usage bar. Backend errors return HTTP 500 with an
 `error` message.
 
 ### `POST /api/diagnose`
@@ -151,7 +153,16 @@ Set these environment variables before starting the application:
 | `OPENAI_API_KEY` | empty | API key required for non-local OpenAI-compatible endpoints. |
 | `OPENAI_BASE_URL` | local Ollama endpoint, or OpenAI when a key is set | OpenAI-compatible chat completions URL. |
 | `OPENAI_MODEL` | `nemotron-3-nano:4b` locally, or `gpt-4o-mini` with an OpenAI key | Model sent to the configured endpoint. |
+| `CHAT_CONTEXT_LIMIT` | `8192` | Token budget shown in the chat usage bar; the UI resets the conversation when it fills. |
+| `MAX_HISTORY_MESSAGES` | `4` | Recent messages forwarded to the model. |
 | `PORT` | `5000` | Flask listening port. |
+
+For local endpoints the request sets `reasoning_effort` to `none` and
+`temperature` to `0.1`, and any `</think>` reasoning block is stripped from
+replies. Requests time out after 120 s. To install Ollama, pull the model and
+tune memory on a Jetson, see [deployment.md](deployment.md); for common errors
+see [troubleshooting.md](troubleshooting.md). The full endpoint reference is in
+[api.md](api.md).
 
 The default `ollama` backend calls the configured OpenAI-compatible endpoint,
 which defaults to `http://127.0.0.1:11434/v1/chat/completions`. The `openai`

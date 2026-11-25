@@ -1,18 +1,48 @@
 # Jetson Getting Started
 
-A Flask dashboard for monitoring NVIDIA Jetson system telemetry, with an
-interactive hardware visualization and an optional AI assistant.
+A single-page Flask dashboard for the **NVIDIA Jetson Orin Nano** developer kit.
+It combines live system telemetry, an interactive 3D model of the board, a
+carrier-board (PCB) diagnosis, a guarded CPU/GPU stress test, and an AI
+assistant that answers questions using the device's own live data.
+
+![status](https://img.shields.io/badge/platform-Jetson%20Orin%20Nano-76b900)
+![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![license](https://img.shields.io/badge/license-MIT-lightgrey)
+
+## Features
+
+- **Live telemetry**: CPU/GPU load, per-core usage, memory, swap, storage,
+  temperatures, fan speed, INA3221 power rails, USB / Ethernet / DisplayPort /
+  GPIO state, top processes and device info.
+- **Interactive 3D model** (Three.js): X-Ray, Showcase and Thermal modes, an
+  exploded view, toggleable layers (carrier, SSD, module, heatsink, fan),
+  airflow streamlines, camera presets, six themes and PNG snapshots. Click a
+  part to inspect it.
+- **Run Diagnosis**: scans every subsystem and the carrier PCB (power rails,
+  thermal zones, PCIe links, NVMe, I2C, over-current events, kernel faults)
+  and produces one combined report.
+- **Stress test**: CPU (`stress-ng`) and GPU (a small CUDA burn kernel) with a
+  temperature cut-off, a time cap, a cooldown and an over-current watchdog.
+- **AI assistant**: chat panel grounded in live telemetry. Runs fully local by
+  default (Ollama), or against any OpenAI-compatible API or the Codex CLI.
+- **Demo mode**: when the API is unreachable (for example when opened on a
+  laptop) the page falls back to simulated telemetry with a fault simulator.
 
 ## Requirements
 
-- Python 3.10 or newer
-- Flask (install from `requirements.txt`)
-- A Jetson device for live telemetry; on other systems, unavailable readings
-  are reported as `n/a`
+| Need | Notes |
+| --- | --- |
+| Python 3.10+ | Flask 3 (see `requirements.txt`) is the only Python dependency. |
+| A Jetson | Needed for real telemetry. Elsewhere, unavailable readings show `n/a`. |
+| Internet on the **browser** | Three.js and Chart.js load from the jsDelivr CDN. |
+| Ollama + a model | Optional, for the default AI backend (see below). |
+| `stress-ng`, CUDA toolkit | Optional, for the CPU / GPU stress test. |
 
-## Run locally
+## Quick start
 
 ```sh
+git clone https://github.com/Zulhakimi75/Jetson-Getting-Started.git
+cd Jetson-Getting-Started
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -20,48 +50,67 @@ python app.py
 ```
 
 Open <http://127.0.0.1:5000/>. The server listens on all interfaces, so other
-devices on your LAN can reach it at `http://<jetson-ip>:5000/`; set `PORT` to
-change the port. The Flask development server is intended for
-local development, not production deployment.
+devices on your LAN can use `http://<jetson-ip>:5000/`. Set `PORT` to change
+the port. The Flask development server is meant for local or trusted-LAN use,
+not for production or the public internet.
 
-## AI assistant
-
-The default `AI_BACKEND=ollama` uses an OpenAI-compatible endpoint at
-`http://127.0.0.1:11434/v1/chat/completions`. Configure `OPENAI_BASE_URL` and
-`OPENAI_MODEL` to use another compatible service. For OpenAI, set
-`AI_BACKEND=openai` and `OPENAI_API_KEY`. Other options are `codex` (Codex CLI,
-with local reports as a fallback) and `local` (telemetry-based reports only).
-
-The default model is `nemotron-3-nano:4b` (the 30B variant needs far more RAM
-than this device has):
+## AI assistant setup (Ollama, default)
 
 ```sh
-ollama pull nemotron-3-nano:4b
+curl -fsSL https://ollama.com/install.sh | sh     # if not installed
+sudo systemctl enable --now ollama                # start now and at boot
+ollama pull nemotron-3-nano:4b                    # default model
 ```
 
-### Running Ollama on a Jetson (memory tuning)
+The 4B model is the default because the 30B variant needs far more RAM than a
+Jetson Orin Nano has. On an 8 GB board the model uses most of the memory, so
+read [docs/deployment.md](docs/deployment.md) for swap and memory tuning that
+prevents out-of-memory kills.
 
-With the model loaded the device uses most of its RAM, and the kernel's OOM
-killer can kill Ollama mid-request (symptoms: chat hangs or "thinks" for a long
-time, `oom-kill` in `journalctl -u ollama`). Recommended setup:
+To use a different backend, set `AI_BACKEND` (`ollama`, `openai`, `codex` or
+`local`). See [docs/ai-chat.md](docs/ai-chat.md).
 
-1. Start Ollama at boot: `sudo systemctl enable --now ollama`.
-2. The systemd service runs as the `ollama` user and has its **own** model
-   store (`/usr/share/ollama/.ollama/models`), separate from `~/.ollama`. Pull
-   the model with the service running so it lands in the right place, or you
-   will get `model 'nemotron-3-nano:4b' not found` (HTTP 404).
-3. Keep a swapfile active (`swapon --show`) as a safety net.
-4. Shrink the model's footprint with `sudo systemctl edit ollama`:
+## Configuration
 
-   ```ini
-   [Service]
-   Environment="OLLAMA_CONTEXT_LENGTH=2048"
-   Environment="OLLAMA_NUM_PARALLEL=1"
-   Environment="OLLAMA_KEEP_ALIVE=30m"
-   ```
+All settings are environment variables; nothing is required.
 
-   Then `sudo systemctl restart ollama`. Freeing GUI memory (for example
-   headless mode) helps as well.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `5000` | HTTP port. |
+| `AI_BACKEND` | `ollama` | `ollama`, `openai`, `codex` or `local`. |
+| `OPENAI_BASE_URL` | local Ollama (`http://127.0.0.1:11434/v1/chat/completions`) | OpenAI-compatible chat completions URL. |
+| `OPENAI_MODEL` | `nemotron-3-nano:4b` | Model name sent to that endpoint. |
+| `OPENAI_API_KEY` | empty | Required for non-local endpoints. Never commit it. |
+| `CHAT_CONTEXT_LIMIT` | `8192` | Token budget shown in the chat usage bar. |
+| `MAX_HISTORY_MESSAGES` | `4` | Recent chat messages forwarded to the model. |
+| `CODEX_BIN`, `CODEX_SANDBOX`, `CODEX_MODEL` | `codex`, `read-only`, empty | Codex CLI backend options. |
+| `STRESS_MAX_TEMP` | `80` | Stress test auto-stops above this °C. |
+| `STRESS_MAX_SECONDS` | `600` | Hard cap per stress run. |
+| `STRESS_COOLDOWN_SECONDS` | `600` | Wait required between stress runs. |
+| `STRESS_MAX_OC_EVENTS` | `25` | New over-current events tolerated per run. |
+
+## Project layout
+
+```text
+app.py                  Flask app: telemetry, AI backends, PCB diagnosis, stress test
+static/index.html       Whole front end (HTML, CSS, JS, Three.js scene)
+test_app.py             Unit tests
+requirements.txt        Python dependencies
+.github/skills/         Assistant role prompt (jetson-hardware-assistant)
+docs/                   Documentation (see below)
+```
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/dashboard-guide.md](docs/dashboard-guide.md) | Using the dashboard: panels, 3D controls, diagnosis, stress test. |
+| [docs/architecture.md](docs/architecture.md) | How the app is built and how data flows. |
+| [docs/api.md](docs/api.md) | Every HTTP endpoint with request and response examples. |
+| [docs/ai-chat.md](docs/ai-chat.md) | AI backends, request validation, privacy. |
+| [docs/deployment.md](docs/deployment.md) | Run on boot (systemd), Ollama and memory tuning. |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and fixes. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, tests, conventions. |
 
 ## Tests
 
@@ -69,6 +118,16 @@ time, `oom-kill` in `journalctl -u ollama`). Recommended setup:
 python -m unittest -v
 ```
 
-See [docs/ai-chat.md](docs/ai-chat.md) for backend configuration and API
-details. Do not commit credentials; use environment variables or an untracked
-`.env` file managed by your deployment environment.
+## Security notes
+
+- Binds to `0.0.0.0` with no authentication. Use it on a trusted network or
+  put it behind a reverse proxy with auth.
+- The stress test endpoint rejects cross-origin requests and is bounded by
+  temperature, time, cooldown and over-current limits.
+- Do not commit credentials. Use environment variables or an untracked `.env`.
+- With a cloud backend (`AI_BACKEND=openai`) your questions and telemetry are
+  sent to that provider. The default Ollama backend stays on the device.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
