@@ -39,6 +39,30 @@ than this device has):
 ollama pull nemotron-3-nano:4b
 ```
 
+### Running Ollama on a Jetson (memory tuning)
+
+With the model loaded the device uses most of its RAM, and the kernel's OOM
+killer can kill Ollama mid-request (symptoms: chat hangs or "thinks" for a long
+time, `oom-kill` in `journalctl -u ollama`). Recommended setup:
+
+1. Start Ollama at boot: `sudo systemctl enable --now ollama`.
+2. The systemd service runs as the `ollama` user and has its **own** model
+   store (`/usr/share/ollama/.ollama/models`), separate from `~/.ollama`. Pull
+   the model with the service running so it lands in the right place, or you
+   will get `model 'nemotron-3-nano:4b' not found` (HTTP 404).
+3. Keep a swapfile active (`swapon --show`) as a safety net.
+4. Shrink the model's footprint with `sudo systemctl edit ollama`:
+
+   ```ini
+   [Service]
+   Environment="OLLAMA_CONTEXT_LENGTH=2048"
+   Environment="OLLAMA_NUM_PARALLEL=1"
+   Environment="OLLAMA_KEEP_ALIVE=30m"
+   ```
+
+   Then `sudo systemctl restart ollama`. Freeing GUI memory (for example
+   headless mode) helps as well.
+
 ## Tests
 
 ```sh
