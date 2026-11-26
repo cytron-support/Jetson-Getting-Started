@@ -73,21 +73,49 @@ when it exits.
 
 ## Clear RAM
 
-The **Clear RAM** button (next to **Run Diagnosis**) frees memory held by AI
-models that Ollama keeps loaded. Clicking it opens a confirmation dialog with
-the current RAM and swap use and the models that would be unloaded, with their
-sizes. Nothing happens until you press **Unload models**; Cancel, Esc or a
-click outside closes the dialog.
+The **Clear RAM** button (beside **Run Diagnosis**) frees memory. Clicking it
+opens a dialog with the current RAM and swap use and a checkbox for each thing
+that can be freed, with its size:
+
+- **Unload AI models**: models Ollama keeps loaded (the next chat reply is
+  slower while the model reloads).
+- **Stop optional tasks**: for example **Camera AI detection**
+  (`d4_web_dashboard.py`). The task stops and has to be restarted by hand.
 
 ![Clear RAM button in the dock](images/dashboard-clear-ram.png)
 
 ![Clear RAM confirmation dialog](images/clear-ram-dialog.png)
 
-A toast then shows RAM use before and after. No processes are killed and no
-files change, but the next AI chat reply is slower while the model reloads.
-RAM climbs again if something keeps querying Ollama; set `OLLAMA_KEEP_ALIVE`
-(for example `1m`) so models do not stay resident. The button does not clear
-swap or page cache, and it needs the live backend (not demo mode).
+Nothing happens until you press **Clear selected**, which stays disabled while
+nothing is ticked. Cancel, Esc or a click outside closes the dialog. A toast
+then shows RAM use before and after.
+
+Only the listed items can be stopped. Important processes (system services,
+this dashboard, the desktop, your editor) are never touched, and tasks get a
+normal stop signal, not a force kill. Add your own with `RAM_CLEAR_EXTRA` (see
+[API](api.md#getpost-apiram)). RAM climbs again if something keeps querying
+Ollama; set `OLLAMA_KEEP_ALIVE` (for example `1m`) so models do not stay
+resident. The button does not clear swap or page cache, and it needs the live
+backend (not demo mode).
+
+## Power mode (overclock) switch
+
+The switch beside **Clear RAM** toggles between **MAXN_SUPER** (overclock, red
+when on) and the normal **25W** mode. It shows the board's real mode and
+refreshes every 15 seconds. Every switch asks for confirmation first, and going
+up to MAXN_SUPER warns that it raises power draw and can worsen over-current
+throttling. MAXN_SUPER is refused while a stress test is running.
+
+Changing power mode needs root, so a one-time setup is required:
+
+```sh
+sudo install -m 0440 -o root -g root deploy/macmini-nvpmodel.sudoers /etc/sudoers.d/macmini-nvpmodel
+sudo visudo -cf /etc/sudoers.d/macmini-nvpmodel
+sudo systemctl restart macmini
+```
+
+The rule only allows `nvpmodel -m 1` and `nvpmodel -m 2`. Remove it with
+`sudo rm /etc/sudoers.d/macmini-nvpmodel`.
 
 ## AI Assistant panel
 

@@ -13,7 +13,8 @@ Responses are JSON. There is no authentication; see the security notes in the
 | GET, POST | `/api/diagnose` | AI diagnosis of the current snapshot. |
 | POST | `/api/chat` | AI chat grounded in live telemetry. |
 | GET, POST | `/api/stress` | Stress test status and control. |
-| GET, POST | `/api/ram` | RAM status and unloading of Ollama models. |
+| GET, POST | `/api/ram` | RAM status; unload Ollama models and stop optional tasks. |
+| GET, POST | `/api/power` | Read or switch the Jetson power mode (MAXN_SUPER or 25W). |
 
 ## `GET /api/stats`
 
@@ -121,21 +122,53 @@ over-current events).
 
 ## `GET|POST /api/ram`
 
-`GET` returns memory use and the Ollama models currently held in RAM:
+`GET` returns memory use, the Ollama models held in RAM and the optional tasks
+that are running and may be stopped:
 
 ```json
-{ "used_pct": 95.0, "total_mb": 7421, "swap_pct": 52.3,
+{ "used_pct": 85.7, "total_mb": 7421, "swap_pct": 47.5,
   "ollama_reachable": true,
   "models": [{ "name": "nemotron-3-nano:4b", "size_mb": 3035 }],
-  "reclaimable_mb": 3035 }
+  "reclaimable_mb": 3035,
+  "tasks": [{ "id": "camera_ai", "label": "Camera AI detection",
+              "note": "...", "default": true, "processes": 1, "rss_mb": 1704 }] }
 ```
 
-`POST {"action": "clear"}` asks Ollama to unload every loaded model
-(`keep_alive: 0`) and returns `before_pct`, `after_pct`, `unloaded`, `errors`,
-`total_mb`, `swap_pct` and the remaining `models`. It returns `503` if Ollama
-is unreachable and `400` for any other body. Cross-origin requests are
-rejected. No processes are killed and no root access is needed; the model
-reloads on the next chat request. The Ollama address comes from `OLLAMA_API`.
+`POST` frees what you select:
+
+```json
+{ "action": "clear", "models": true, "tasks": ["camera_ai"] }
+```
+
+- `models` (boolean, default `true`): unload every loaded Ollama model
+  (`keep_alive: 0`). The model reloads on the next chat request.
+- `tasks` (list of ids, default `[]`): stop those optional tasks with `SIGTERM`
+  (never `SIGKILL`). Unknown ids return `400`.
+
+The response has `before_pct`, `after_pct`, `unloaded`, `stopped_tasks`,
+`errors` (for example a task that did not exit), and the remaining `total_mb`,
+`swap_pct`, `models` and `tasks`. It returns `503` if only models were asked for
+and Ollama is unreachable. Cross-origin requests are rejected and no root access
+is needed.
+
+Only tasks in the server-side allowlist (`RAM_TASKS` in `app.py`) can be stopped,
+and only processes owned by the dashboard's user whose command line contains the
+task's marker. The client sends ids, never PIDs. Add more with
+`RAM_CLEAR_EXTRA="script.py=Label,other.py=Label"`. The Ollama address comes from
+`OLLAMA_API`.
+
+## `GET|POST /api/power`
+
+`GET` returns `{"mode_name": "MAXN_SUPER", "maxn": true, "normal_name": "25W",
+"available": true}`. `POST {"mode": "normal"}` switches to the 25W default
+(`nvpmodel -m 1`) and `{"mode": "maxn"}` to MAXN_SUPER (`nvpmodel -m 2`). Switching
+to `maxn` returns `409` while a stress test runs; a bad `mode` returns `400`.
+
+Changing mode needs root, so the dashboard runs
+`sudo -n /usr/sbin/nvpmodel -m N`. Install the restricted rule in
+[`deploy/macmini-nvpmodel.sudoers`](../deploy/macmini-nvpmodel.sudoers), which
+allows only those two exact commands (see the install steps in that file).
+Without it, `POST` fails with a "sudoers rule not installed?" error.
 
 ### Examples
 
@@ -147,5 +180,7 @@ curl -s -X POST http://127.0.0.1:5000/api/chat \
 curl -s -X POST http://127.0.0.1:5000/api/stress \
   -H 'Content-Type: application/json' -d '{"action":"start","mode":"cpu","seconds":60}'
 curl -s -X POST http://127.0.0.1:5000/api/ram \
-  -H 'Content-Type: application/json' -d '{"action":"clear"}'
+  -H 'Content-Type: application/json' -d '{"action":"clear","models":true,"tasks":["camera_ai"]}'
+curl -s -X POST http://127.0.0.1:5000/api/power \
+  -H 'Content-Type: application/json' -d '{"mode":"normal"}'
 ```
