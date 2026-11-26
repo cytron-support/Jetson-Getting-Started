@@ -79,6 +79,10 @@ the current RAM and swap use and the models that would be unloaded, with their
 sizes. Nothing happens until you press **Unload models**; Cancel, Esc or a
 click outside closes the dialog.
 
+![Clear RAM button in the dock](images/dashboard-clear-ram.png)
+
+![Clear RAM confirmation dialog](images/clear-ram-dialog.png)
+
 A toast then shows RAM use before and after. No processes are killed and no
 files change, but the next AI chat reply is slower while the model reloads.
 RAM climbs again if something keeps querying Ollama; set `OLLAMA_KEEP_ALIVE`
