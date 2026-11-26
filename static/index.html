@@ -1228,7 +1228,8 @@
     white-space: pre-wrap; word-break: break-word;
   }
   .dock-bar-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
-  .dock-bar-right .stress-switch { margin-right: 10px; }
+  .dock-bar-right .stress-switch { margin-right: -8px; }
+  .dock-bar-right #pwrSwitch { margin-right: 0; }
   .mode-tools { justify-content: flex-start; }
   .mode-tools .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; animation: fadeUp 0.3s var(--ease) both; }
   .mode-tools [hidden] { display: none !important; }
@@ -1297,6 +1298,8 @@
   .ram-card h3 { margin: 0 0 10px; }
   .ram-card ul { margin: 6px 0 10px 18px; padding: 0; }
   .ram-note { color: var(--mute); font-size: 12px; }
+  .ram-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border-soft); cursor: pointer; }
+  .ram-row input { margin-top: 3px; accent-color: var(--nv-bright); }
   .ram-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   .ram-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
   .stress-switch.busy { opacity: 0.6; pointer-events: none; }
@@ -1687,7 +1690,18 @@
       <div id="ramModalBody"></div>
       <div class="ram-actions">
         <button id="ramCancel" class="dock-pill-btn">Cancel</button>
-        <button id="ramConfirm" class="btn-primary">Unload models</button>
+        <button id="ramConfirm" class="btn-primary">Clear selected</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pwrModal" class="ram-modal" role="dialog" aria-modal="true" aria-labelledby="pwrTitle" hidden>
+    <div class="ram-card">
+      <h3 id="pwrTitle">Change power mode?</h3>
+      <div id="pwrModalBody"></div>
+      <div class="ram-actions">
+        <button id="pwrCancel" class="dock-pill-btn">Cancel</button>
+        <button id="pwrConfirm" class="btn-primary">Switch</button>
       </div>
     </div>
   </div>
@@ -1707,7 +1721,12 @@
           <span class="sw-label">Stress Test</span>
           <span class="sw-time mono" id="stressTime"></span>
         </label>
-        <button id="ramBtn" class="btn-primary" title="Free RAM by unloading idle AI models from Ollama (asks for confirmation)">Clear RAM</button>
+        <label class="stress-switch" id="pwrSwitch" title="Switch between MAXN_SUPER (overclock) and normal 25W power mode. Asks for confirmation.">
+          <input type="checkbox" id="pwrToggle" role="switch" aria-label="MAXN_SUPER overclock mode on or off" disabled>
+          <span class="sw-track"><i></i></span>
+          <span class="sw-label" id="pwrLabel">MAXN Super</span>
+        </label>
+        <button id="ramBtn" class="btn-primary" title="Free RAM by unloading AI models and stopping optional tasks like camera detection (asks for confirmation)">Clear RAM</button>
         <button id="scanBtn" class="btn-primary" title="Scans every subsystem and the carrier PCB, then builds one combined report">Run Diagnosis</button>
         <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
           <span>Controls</span>
@@ -4635,27 +4654,42 @@
 
   function ramClose() { ramModal.hidden = true; $("#ramBtn").focus(); }
 
+  function ramUpdateConfirm() {
+    ramConfirm.disabled = !ramBody.querySelector("input[type=checkbox]:checked");
+  }
+
   $("#ramBtn").addEventListener("click", async () => {
     if (modeSource !== "live") { toast("Clear RAM needs the live backend (demo mode)"); return; }
     ramModal.hidden = false;
     ramConfirm.disabled = true;
-    ramConfirm.textContent = "Unload models";
+    ramConfirm.textContent = "Clear selected";
     ramBody.textContent = "Checking memory…";
     ramCancel.focus();
     try {
       const st = await fetch("/api/ram", { cache: "no-store" }).then(r => r.json());
       let html = `<p>RAM used: <b>${st.used_pct}%</b> of ${st.total_mb} MB · swap ${st.swap_pct}%</p>`;
-      if (!st.ollama_reachable) {
-        html += "<p>Ollama is not reachable, so there is nothing this button can unload.</p>";
-      } else if (!st.models.length) {
-        html += "<p>No AI models are loaded in memory. Nothing to free.</p>";
+      const rows = [];
+      if (st.models.length) {
+        const mb = st.models.reduce((a, m) => a + m.size_mb, 0);
+        rows.push(`<label class="ram-row"><input type="checkbox" id="ramOptModels" checked>
+          <span><b>Unload AI models</b> <span class="mono">~${mb} MB</span><br>
+          <span class="ram-note">${st.models.map(m => esc(m.name)).join(", ")}. The next AI chat reply is slower while it reloads.</span></span></label>`);
+      }
+      for (const t of st.tasks) {
+        rows.push(`<label class="ram-row"><input type="checkbox" data-task="${esc(t.id)}"${t.default ? " checked" : ""}>
+          <span><b>Stop ${esc(t.label)}</b> <span class="mono">~${t.rss_mb} MB</span><br>
+          <span class="ram-note">${esc(t.note)}</span></span></label>`);
+      }
+      if (!rows.length) {
+        html += "<p>No AI models or optional tasks are using memory. Nothing to free.</p>" +
+          (st.ollama_reachable ? "" : "<p class=\"ram-note\">Ollama is not reachable.</p>");
       } else {
-        html += "<p>This will unload from memory:</p><ul>" +
-          st.models.map(m => `<li>${esc(m.name)} <span class="mono">~${m.size_mb} MB</span></li>`).join("") + "</ul>" +
-          "<p class=\"ram-note\">The AI chat will be slower on its next reply while the model reloads. No processes are killed and no files are changed.</p>";
-        ramConfirm.disabled = false;
+        html += "<p>Tick what to free:</p>" + rows.join("") +
+          "<p class=\"ram-note\">Only these listed items can be stopped. Important processes (system services, this dashboard, the desktop, your editor) are never touched.</p>";
       }
       ramBody.innerHTML = html;
+      ramBody.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", ramUpdateConfirm));
+      ramUpdateConfirm();
     } catch (err) {
       ramBody.textContent = "Could not read memory status: " + err.message;
     }
@@ -4672,17 +4706,80 @@
       const res = await fetch("/api/ram", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "clear" })
+        body: JSON.stringify({
+          action: "clear",
+          models: !!ramBody.querySelector("#ramOptModels:checked"),
+          tasks: [...ramBody.querySelectorAll("input[data-task]:checked")].map(cb => cb.dataset.task)
+        })
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || ("HTTP " + res.status));
-      toast(`RAM ${d.before_pct}% → ${d.after_pct}%` + (d.errors.length ? " (with errors)" : ""));
+      toast(`RAM ${d.before_pct}% → ${d.after_pct}%` + (d.errors.length ? " · " + d.errors[0] : ""));
     } catch (err) {
       toast("Clear RAM: " + err.message);
     } finally {
       ramClose();
     }
   });
+
+  /* ==========================================================================
+     17. POWER MODE TOGGLE — MAXN_SUPER <-> normal (25W) via /api/power
+     ========================================================================== */
+  const pwrToggle = $("#pwrToggle");
+  const pwrModal = $("#pwrModal");
+  const pwrConfirm = $("#pwrConfirm");
+  let pwrMaxn = false;
+  let pwrWant = null;
+
+  function applyPower(st) {
+    pwrMaxn = !!st.maxn;
+    pwrToggle.checked = pwrMaxn;
+    pwrToggle.disabled = !st.available;
+    $("#pwrLabel").textContent = st.available ? (pwrMaxn ? "MAXN Super" : st.mode_name || "Normal") : "Power n/a";
+  }
+  async function pwrRefresh() {
+    if (modeSource !== "live") return;
+    try { applyPower(await fetch("/api/power", { cache: "no-store" }).then(r => r.json())); } catch (_) {}
+  }
+  function pwrClose() { pwrModal.hidden = true; pwrConfirm.disabled = false; pwrConfirm.textContent = "Switch"; }
+
+  pwrToggle.addEventListener("change", () => {
+    pwrWant = pwrToggle.checked ? "maxn" : "normal";
+    pwrToggle.checked = pwrMaxn; // stay on the real state until confirmed
+    if (modeSource !== "live") { toast("Power mode needs the live backend (demo mode)"); return; }
+    $("#pwrModalBody").innerHTML = pwrWant === "maxn"
+      ? "<p>Switch to <b>MAXN_SUPER</b> (overclock)?</p><p class=\"ram-note\">This raises CPU/GPU clocks and power draw. It can make over-current throttling and heat worse. Not allowed while a stress test is running.</p>"
+      : "<p>Switch back to <b>normal 25W</b> mode?</p><p class=\"ram-note\">Lower clocks and power draw. The change applies immediately.</p>";
+    pwrConfirm.textContent = pwrWant === "maxn" ? "Switch to MAXN_SUPER" : "Switch to 25W";
+    pwrModal.hidden = false;
+    $("#pwrCancel").focus();
+  });
+  $("#pwrCancel").addEventListener("click", pwrClose);
+  pwrModal.addEventListener("click", e => { if (e.target === pwrModal) pwrClose(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pwrModal.hidden) pwrClose(); });
+
+  pwrConfirm.addEventListener("click", async () => {
+    pwrConfirm.disabled = true;
+    pwrConfirm.textContent = "Switching…";
+    try {
+      const res = await fetch("/api/power", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: pwrWant })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || ("HTTP " + res.status));
+      applyPower(d);
+      toast("Power mode: " + d.mode_name);
+    } catch (err) {
+      toast("Power mode: " + err.message);
+    } finally {
+      pwrClose();
+    }
+  });
+
+  setTimeout(pwrRefresh, 1500);
+  setInterval(pwrRefresh, 15000);
 
   updateModeTools();
 })();

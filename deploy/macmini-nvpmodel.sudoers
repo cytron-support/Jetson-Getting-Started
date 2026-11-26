@@ -1,0 +1,7 @@
+# Lets the Mac mini dashboard (running as user zuljetson) switch Jetson power
+# mode WITHOUT a password, but only to these two exact modes:
+#   -m 1 = 25W (normal), -m 2 = MAXN_SUPER
+# Install:  sudo install -m 0440 -o root -g root deploy/macmini-nvpmodel.sudoers /etc/sudoers.d/macmini-nvpmodel
+# Check:    sudo visudo -cf /etc/sudoers.d/macmini-nvpmodel
+# Remove:   sudo rm /etc/sudoers.d/macmini-nvpmodel
+zuljetson ALL=(root) NOPASSWD: /usr/sbin/nvpmodel -m 1, /usr/sbin/nvpmodel -m 2
