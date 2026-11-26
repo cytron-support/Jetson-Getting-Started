@@ -1227,7 +1227,8 @@
     color: var(--mute); background: var(--card-elev); border: 1px solid var(--border-soft); border-radius: 3px;
     white-space: pre-wrap; word-break: break-word;
   }
-  .dock-bar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .dock-bar-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+  .dock-bar-right .stress-switch { margin-right: 10px; }
   .mode-tools { justify-content: flex-start; }
   .mode-tools .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; animation: fadeUp 0.3s var(--ease) both; }
   .mode-tools [hidden] { display: none !important; }
@@ -1290,6 +1291,14 @@
   .stress-switch input:checked + .sw-track { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22); }
   .stress-switch input:checked + .sw-track i { transform: translateX(16px); background: #fff; }
   .stress-switch input:focus-visible + .sw-track { outline: 2px solid var(--nv-bright); outline-offset: 2px; }
+  .ram-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); }
+  .ram-modal[hidden] { display: none; }
+  .ram-card { background: var(--glass-solid); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 20px 22px; width: min(420px, 92vw); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
+  .ram-card h3 { margin: 0 0 10px; }
+  .ram-card ul { margin: 6px 0 10px 18px; padding: 0; }
+  .ram-note { color: var(--mute); font-size: 12px; }
+  .ram-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .ram-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
   .stress-switch.busy { opacity: 0.6; pointer-events: none; }
   .sw-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
   .stress-switch input:checked ~ .sw-label { color: var(--bad); }
@@ -1672,6 +1681,17 @@
     <button id="toastClose" class="close-x" aria-label="Dismiss notification">×</button>
   </div>
 
+  <div id="ramModal" class="ram-modal" role="dialog" aria-modal="true" aria-labelledby="ramTitle" hidden>
+    <div class="ram-card">
+      <h3 id="ramTitle">Clear RAM?</h3>
+      <div id="ramModalBody"></div>
+      <div class="ram-actions">
+        <button id="ramCancel" class="dock-pill-btn">Cancel</button>
+        <button id="ramConfirm" class="btn-primary">Unload models</button>
+      </div>
+    </div>
+  </div>
+
   <div id="dockOverlay" class="dock glass">
     <div class="dock-bar">
       <div class="seg" role="group" aria-label="View mode">
@@ -1687,6 +1707,7 @@
           <span class="sw-label">Stress Test</span>
           <span class="sw-time mono" id="stressTime"></span>
         </label>
+        <button id="ramBtn" class="btn-primary" title="Free RAM by unloading idle AI models from Ollama (asks for confirmation)">Clear RAM</button>
         <button id="scanBtn" class="btn-primary" title="Scans every subsystem and the carrier PCB, then builds one combined report">Run Diagnosis</button>
         <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
           <span>Controls</span>
@@ -4603,6 +4624,65 @@
     if (modeSource === "live") { try { applyStress(await stressCall("GET")); } catch (_) {} }
     scheduleStressPoll();
   }, 1200);
+
+  /* ==========================================================================
+     16. CLEAR RAM — confirm modal, then unload Ollama models via /api/ram
+     ========================================================================== */
+  const ramModal = $("#ramModal");
+  const ramBody = $("#ramModalBody");
+  const ramConfirm = $("#ramConfirm");
+  const ramCancel = $("#ramCancel");
+
+  function ramClose() { ramModal.hidden = true; $("#ramBtn").focus(); }
+
+  $("#ramBtn").addEventListener("click", async () => {
+    if (modeSource !== "live") { toast("Clear RAM needs the live backend (demo mode)"); return; }
+    ramModal.hidden = false;
+    ramConfirm.disabled = true;
+    ramConfirm.textContent = "Unload models";
+    ramBody.textContent = "Checking memory…";
+    ramCancel.focus();
+    try {
+      const st = await fetch("/api/ram", { cache: "no-store" }).then(r => r.json());
+      let html = `<p>RAM used: <b>${st.used_pct}%</b> of ${st.total_mb} MB · swap ${st.swap_pct}%</p>`;
+      if (!st.ollama_reachable) {
+        html += "<p>Ollama is not reachable, so there is nothing this button can unload.</p>";
+      } else if (!st.models.length) {
+        html += "<p>No AI models are loaded in memory. Nothing to free.</p>";
+      } else {
+        html += "<p>This will unload from memory:</p><ul>" +
+          st.models.map(m => `<li>${esc(m.name)} <span class="mono">~${m.size_mb} MB</span></li>`).join("") + "</ul>" +
+          "<p class=\"ram-note\">The AI chat will be slower on its next reply while the model reloads. No processes are killed and no files are changed.</p>";
+        ramConfirm.disabled = false;
+      }
+      ramBody.innerHTML = html;
+    } catch (err) {
+      ramBody.textContent = "Could not read memory status: " + err.message;
+    }
+  });
+
+  ramCancel.addEventListener("click", ramClose);
+  ramModal.addEventListener("click", e => { if (e.target === ramModal) ramClose(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !ramModal.hidden) ramClose(); });
+
+  ramConfirm.addEventListener("click", async () => {
+    ramConfirm.disabled = true;
+    ramConfirm.textContent = "Clearing…";
+    try {
+      const res = await fetch("/api/ram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clear" })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || ("HTTP " + res.status));
+      toast(`RAM ${d.before_pct}% → ${d.after_pct}%` + (d.errors.length ? " (with errors)" : ""));
+    } catch (err) {
+      toast("Clear RAM: " + err.message);
+    } finally {
+      ramClose();
+    }
+  });
 
   updateModeTools();
 })();

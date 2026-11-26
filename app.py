@@ -1632,6 +1632,76 @@ def api_stress():
     return jsonify(_stress_status())
 
 
+# ---------------------------------------------------------------------------
+# RAM reclaim: unload models held in memory by Ollama (no root required)
+# ---------------------------------------------------------------------------
+OLLAMA_API = os.getenv("OLLAMA_API", "http://127.0.0.1:11434").rstrip("/")
+
+
+def _ollama_call(path, payload=None, timeout=10):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(
+        OLLAMA_API + path, data=data, headers={"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode() or "{}")
+
+
+def _ollama_loaded():
+    """Models currently resident in memory, or None if Ollama is unreachable."""
+    try:
+        models = _ollama_call("/api/ps", timeout=3).get("models", [])
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    return [
+        {"name": m.get("name") or m.get("model"), "size_mb": round(m.get("size", 0) / 1048576)}
+        for m in models
+    ]
+
+
+def _ram_status():
+    used_pct, total_mb, swap_pct = _mem_info()
+    loaded = _ollama_loaded()
+    return {
+        "used_pct": used_pct,
+        "total_mb": total_mb,
+        "swap_pct": swap_pct,
+        "ollama_reachable": loaded is not None,
+        "models": loaded or [],
+        "reclaimable_mb": sum(m["size_mb"] for m in loaded or []),
+    }
+
+
+@app.route("/api/ram", methods=["GET", "POST"])
+def api_ram():
+    if request.method == "GET":
+        return jsonify(_ram_status())
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or body.get("action") != "clear":
+        return jsonify({"error": 'Body must be {"action": "clear"}'}), 400
+    before = _ram_status()
+    if not before["ollama_reachable"]:
+        return jsonify({"error": "Ollama is not reachable, nothing to unload", **before}), 503
+    errors = []
+    for m in before["models"]:
+        try:
+            # keep_alive=0 tells Ollama to evict the model immediately
+            _ollama_call("/api/generate", {"model": m["name"], "keep_alive": 0}, timeout=15)
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            errors.append(f'{m["name"]}: {exc}')
+    time.sleep(1.5)  # let the runner exit and the kernel reclaim pages
+    after = _ram_status()
+    return jsonify({
+        "before_pct": before["used_pct"],
+        "after_pct": after["used_pct"],
+        "unloaded": [m["name"] for m in before["models"] if m["name"] not in {x["name"] for x in after["models"]}],
+        "errors": errors,
+        **{k: after[k] for k in ("total_mb", "swap_pct", "models")},
+    })
+
+
 if __name__ == "__main__":
     # Make sure stress workers never outlive the server (systemd stop / restart sends SIGTERM).
     signal.signal(signal.SIGTERM, lambda *_: (_stress_stop_all(), sys.exit(0)))
