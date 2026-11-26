@@ -25,6 +25,8 @@ assistant that answers questions using the device's own live data.
   and produces one combined report.
 - **Stress test**: CPU (`stress-ng`) and GPU (a small CUDA burn kernel) with a
   temperature cut-off, a time cap, a cooldown and an over-current watchdog.
+- **Clear RAM**: dashboard button that, after a confirmation dialog, unloads
+  idle Ollama models to bring RAM use down.
 - **AI assistant**: chat panel grounded in live telemetry. Runs fully local by
   default (Ollama), or against any OpenAI-compatible API or the Codex CLI.
 - **Demo mode**: when the API is unreachable (for example when opened on a
@@ -101,6 +103,7 @@ All settings are environment variables; nothing is required.
 | `STRESS_MAX_SECONDS` | `600` | Hard cap per stress run. |
 | `STRESS_COOLDOWN_SECONDS` | `600` | Wait required between stress runs. |
 | `STRESS_MAX_OC_EVENTS` | `25` | New over-current events tolerated per run. |
+| `OLLAMA_API` | `http://127.0.0.1:11434` | Ollama address used by Clear RAM (`/api/ram`). |
 
 ## Project layout
 
@@ -117,7 +120,7 @@ docs/                   Documentation (see below)
 
 | Document | Contents |
 | --- | --- |
-| [docs/dashboard-guide.md](docs/dashboard-guide.md) | Using the dashboard: panels, 3D controls, diagnosis, stress test. |
+| [docs/dashboard-guide.md](docs/dashboard-guide.md) | Using the dashboard: panels, 3D controls, diagnosis, stress test, Clear RAM. |
 | [docs/architecture.md](docs/architecture.md) | How the app is built and how data flows. |
 | [docs/api.md](docs/api.md) | Every HTTP endpoint with request and response examples. |
 | [docs/ai-chat.md](docs/ai-chat.md) | AI backends, request validation, privacy. |

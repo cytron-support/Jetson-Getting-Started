@@ -71,6 +71,20 @@ Safety limits (configurable, see [README](../README.md#configuration)):
 Stop it at any time by switching it off. The server also stops stress workers
 when it exits.
 
+## Clear RAM
+
+The **Clear RAM** button (next to **Run Diagnosis**) frees memory held by AI
+models that Ollama keeps loaded. Clicking it opens a confirmation dialog with
+the current RAM and swap use and the models that would be unloaded, with their
+sizes. Nothing happens until you press **Unload models**; Cancel, Esc or a
+click outside closes the dialog.
+
+A toast then shows RAM use before and after. No processes are killed and no
+files change, but the next AI chat reply is slower while the model reloads.
+RAM climbs again if something keeps querying Ollama; set `OLLAMA_KEEP_ALIVE`
+(for example `1m`) so models do not stay resident. The button does not clear
+swap or page cache, and it needs the live backend (not demo mode).
+
 ## AI Assistant panel
 
 Preset buttons (Thermals, CPU / GPU, Memory, Storage, Power, Logs, Info) send

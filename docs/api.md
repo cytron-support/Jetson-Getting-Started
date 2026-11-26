@@ -13,6 +13,7 @@ Responses are JSON. There is no authentication; see the security notes in the
 | GET, POST | `/api/diagnose` | AI diagnosis of the current snapshot. |
 | POST | `/api/chat` | AI chat grounded in live telemetry. |
 | GET, POST | `/api/stress` | Stress test status and control. |
+| GET, POST | `/api/ram` | RAM status and unloading of Ollama models. |
 
 ## `GET /api/stats`
 
@@ -118,6 +119,24 @@ returns the same shape as `/api/chat`.
 `reason` explains why the last run ended (time limit, temperature cut-off or
 over-current events).
 
+## `GET|POST /api/ram`
+
+`GET` returns memory use and the Ollama models currently held in RAM:
+
+```json
+{ "used_pct": 95.0, "total_mb": 7421, "swap_pct": 52.3,
+  "ollama_reachable": true,
+  "models": [{ "name": "nemotron-3-nano:4b", "size_mb": 3035 }],
+  "reclaimable_mb": 3035 }
+```
+
+`POST {"action": "clear"}` asks Ollama to unload every loaded model
+(`keep_alive: 0`) and returns `before_pct`, `after_pct`, `unloaded`, `errors`,
+`total_mb`, `swap_pct` and the remaining `models`. It returns `503` if Ollama
+is unreachable and `400` for any other body. Cross-origin requests are
+rejected. No processes are killed and no root access is needed; the model
+reloads on the next chat request. The Ollama address comes from `OLLAMA_API`.
+
 ### Examples
 
 ```sh
@@ -127,4 +146,6 @@ curl -s -X POST http://127.0.0.1:5000/api/chat \
   -d '{"messages":[{"role":"user","content":"How is memory?"}]}'
 curl -s -X POST http://127.0.0.1:5000/api/stress \
   -H 'Content-Type: application/json' -d '{"action":"start","mode":"cpu","seconds":60}'
+curl -s -X POST http://127.0.0.1:5000/api/ram \
+  -H 'Content-Type: application/json' -d '{"action":"clear"}'
 ```
