@@ -27,6 +27,8 @@ assistant that answers questions using the device's own live data.
   temperature cut-off, a time cap, a cooldown and an over-current watchdog.
 - **Clear RAM**: dashboard button that, after a confirmation dialog, unloads
   Ollama models and stops optional tasks (such as camera AI detection) you tick.
+- **Camera control**: a **Start Camera / Stop Camera** toggle that starts or stops
+  the camera AI service (`ai_camera.service`) from the dashboard.
 - **Power mode switch**: toggle between MAXN_SUPER and 25W from the dashboard
   (needs a one-time sudoers rule, see the dashboard guide).
 - **AI assistant**: chat panel grounded in live telemetry. Runs fully local by

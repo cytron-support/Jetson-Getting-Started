@@ -98,6 +98,17 @@ Ollama; set `OLLAMA_KEEP_ALIVE` (for example `1m`) so models do not stay
 resident. The button does not clear swap or page cache, and it needs the live
 backend (not demo mode).
 
+## Camera start / stop
+
+The **Start Camera** button (beside **Clear RAM**) is a toggle for the camera AI
+detection page (port 5001, the `ai_camera.service` user unit). It reads
+**Start Camera** when the camera is off and **Stop Camera** when it is running,
+and checks the real state every 8 seconds, so it stays correct if Clear RAM or
+something else stops the camera. It needs the live backend (not demo mode).
+
+The **GPIO** part in the Part Inspector lists all 40 pins; the list keeps its
+scroll position while the dashboard refreshes.
+
 ## Power mode (overclock) switch
 
 The switch beside **Clear RAM** toggles between **MAXN_SUPER** (overclock, red

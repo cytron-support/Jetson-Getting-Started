@@ -157,6 +157,15 @@ task's marker. The client sends ids, never PIDs. Add more with
 `RAM_CLEAR_EXTRA="script.py=Label,other.py=Label"`. The Ollama address comes from
 `OLLAMA_API`.
 
+## `GET|POST /api/camera`
+
+Controls the camera AI service (`ai_camera.service`, a `systemctl --user` unit).
+`GET` returns `{"state": "active", "running": true}` (`state` is the systemd
+state, such as `active`, `activating`, `inactive` or `failed`). `POST` takes
+`{"action": "start"}` or `{"action": "stop"}` and returns the new status; any
+other body returns `400`, a failed `systemctl` returns `500`, and cross-origin
+requests are rejected with `403`.
+
 ## `GET|POST /api/power`
 
 `GET` returns `{"mode_name": "MAXN_SUPER", "maxn": true, "normal_name": "25W",
@@ -181,6 +190,8 @@ curl -s -X POST http://127.0.0.1:5000/api/stress \
   -H 'Content-Type: application/json' -d '{"action":"start","mode":"cpu","seconds":60}'
 curl -s -X POST http://127.0.0.1:5000/api/ram \
   -H 'Content-Type: application/json' -d '{"action":"clear","models":true,"tasks":["camera_ai"]}'
+curl -s -X POST http://127.0.0.1:5000/api/camera \
+  -H 'Content-Type: application/json' -d '{"action":"stop"}'
 curl -s -X POST http://127.0.0.1:5000/api/power \
   -H 'Content-Type: application/json' -d '{"mode":"normal"}'
 ```
