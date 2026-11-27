@@ -1814,7 +1814,7 @@ def api_ram():
 
 
 # ---------------------------------------------------------------------------
-# Camera AI: start / status via the user systemd unit (Clear RAM stops it, this brings it back)
+# Camera AI: start / stop / status via the user systemd unit (Clear RAM stops it, this brings it back; also stoppable)
 # ---------------------------------------------------------------------------
 CAMERA_UNIT = "ai_camera.service"
 
@@ -1840,14 +1840,15 @@ def api_camera():
     if not _same_origin():
         return jsonify({"error": "Cross-origin requests are not allowed"}), 403
     body = request.get_json(silent=True)
-    if not isinstance(body, dict) or body.get("action") != "start":
-        return jsonify({"error": 'Body must be {"action": "start"}'}), 400
+    action = body.get("action") if isinstance(body, dict) else None
+    if action not in ("start", "stop"):
+        return jsonify({"error": 'Body must be {"action": "start"} or {"action": "stop"}'}), 400
     try:
-        proc = _user_systemctl("start", CAMERA_UNIT)
+        proc = _user_systemctl(action, CAMERA_UNIT, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        return jsonify({"error": f"Could not start camera: {exc}"}), 500
+        return jsonify({"error": f"Could not {action} camera: {exc}"}), 500
     if proc.returncode != 0:
-        return jsonify({"error": (proc.stderr.strip().splitlines() or ["start failed"])[-1]}), 500
+        return jsonify({"error": (proc.stderr.strip().splitlines() or [f"{action} failed"])[-1]}), 500
     return jsonify(_camera_status())
 
 

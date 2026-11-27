@@ -1726,7 +1726,7 @@
           <span class="sw-track"><i></i></span>
           <span class="sw-label" id="pwrLabel">MAXN Super</span>
         </label>
-        <button id="camBtn" class="btn-primary" title="Start the live camera AI detection (port 5001). Clear RAM stops it; this brings it back." disabled>Start Camera</button>
+        <button id="camBtn" class="btn-primary" title="Start or stop the live camera AI detection (port 5001)." disabled>Start Camera</button>
         <button id="ramBtn" class="btn-primary" title="Free RAM by unloading AI models and stopping optional tasks like camera detection (asks for confirmation)">Clear RAM</button>
         <button id="scanBtn" class="btn-primary" title="Scans every subsystem and the carrier PCB, then builds one combined report">Run Diagnosis</button>
         <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
@@ -3514,9 +3514,25 @@
     plist.appendChild(li);
   });
 
+  // The inspector is re-rendered on every data poll. Rebuilding the DOM resets inner scroll
+  // positions (the GPIO pin list jumped back to the top), so skip the write when the markup is
+  // unchanged, and otherwise restore the pin list's scroll position after the rebuild.
+  function setInspectorHtml(boxEl, html) {
+    if (boxEl._lastHtml === html && boxEl._lastPart === selectedPart) return;
+    const grid = boxEl._lastPart === selectedPart ? boxEl.querySelector(".gpio-grid-40") : null;
+    const top = grid ? grid.scrollTop : 0;
+    boxEl.innerHTML = html;
+    boxEl._lastHtml = html; boxEl._lastPart = selectedPart;
+    const g = boxEl.querySelector(".gpio-grid-40");
+    if (g && top) g.scrollTop = top;
+  }
+
   function renderInspectorExtras() {
-    const boxEl = $("#dExtra");
-    if (!selectedPart || !gotData) { boxEl.innerHTML = ""; return; }
+    renderInspectorExtras_($("#dExtra"));
+  }
+
+  function renderInspectorExtras_(boxEl) {
+    if (!selectedPart || !gotData) { setInspectorHtml(boxEl, ""); return; }
 
     if (selectedPart === "soc") {
       const cores = (S.cores && S.cores.length ? S.cores : [0, 0, 0, 0, 0, 0]).slice(0, 6);
@@ -3528,7 +3544,7 @@
       });
       const gpuPct = clamp(Math.round(S.gpu || 0), 0, 100);
       html += `</div><div class="bar-item" style="margin-top:9px"><div class="bar-label"><span>AMPERE GPU</span><span>${has(S.gpu) ? gpuPct + "%" : "n/a"}</span></div><div class="bar-track"><div class="bar-fill" style="width:${gpuPct}%;background:var(--nv)"></div></div></div>`;
-      boxEl.innerHTML = html;
+      setInspectorHtml(boxEl, html);
     } else if (selectedPart === "psu") {
       const rails = S.rails && Object.keys(S.rails).length
         ? S.rails
@@ -3538,14 +3554,14 @@
         html += `<div class="rail-chip"><span>${esc(k)}</span><span>${has(v) ? Number(v).toFixed(2) + " W" : "n/a"}</span></div>`;
       });
       html += "</div>";
-      boxEl.innerHTML = html;
+      setInspectorHtml(boxEl, html);
     } else if (selectedPart === "pcb") {
       if (!pcbReport) {
-        boxEl.innerHTML = `<p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${pcbBusy ? "Scanning the carrier PCB…" : "No PCB scan yet."}</p>`;
+        setInspectorHtml(boxEl, `<p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${pcbBusy ? "Scanning the carrier PCB…" : "No PCB scan yet."}</p>`);
       } else {
         const rows = pcbReport.checks.map(c => `<li class="pcb-row ${c.status}"><span class="pcb-dot"></span><span class="pcb-name">${esc(c.name)}</span><span class="pcb-detail">${esc(c.detail)}</span></li>`).join("");
-        boxEl.innerHTML = `<ul class="pcb-list static">${rows}</ul>
-          <div class="pcb-actions"><button class="jai-btn" type="button" id="pcbInspRerun">Re-scan PCB</button></div>`;
+        setInspectorHtml(boxEl, `<ul class="pcb-list static">${rows}</ul>
+          <div class="pcb-actions"><button class="jai-btn" type="button" id="pcbInspRerun">Re-scan PCB</button></div>`);
         const rr = $("#pcbInspRerun");
         if (rr) rr.onclick = () => runPcbDiagnosis("select");
       }
@@ -3564,10 +3580,10 @@
           </div>`;
       });
       html += "</div>";
-      boxEl.innerHTML = html;
+      setInspectorHtml(boxEl, html);
     } else if (selectedPart === "eth") {
       const e = S.eth || {};
-      boxEl.innerHTML = `
+      setInspectorHtml(boxEl, `
         <div class="rail-chips">
           <div class="rail-chip"><span>INTERFACE</span><span>${esc(e.iface || "eth0")}</span></div>
           <div class="rail-chip"><span>SPEED</span><span>${e.link_up ? (e.speed || 1000) + " Mbps" : "Down"}</span></div>
@@ -3577,17 +3593,17 @@
           <div class="rail-chip"><span>DUPLEX</span><span>${esc(e.duplex || "n/a")}</span></div>
           <div class="rail-chip"><span>RX/TX ERR</span><span>${esc(e.rx_errors ?? 0)} / ${esc(e.tx_errors ?? 0)}</span></div>
           <div class="rail-chip"><span>DROPS</span><span>${(Number(e.rx_dropped) || 0) + (Number(e.tx_dropped) || 0)}</span></div>
-        </div>`;
+        </div>`);
     } else if (selectedPart === "dp") {
       const d = S.dp || {};
       const modes = (d.modes || []).slice(0, 4).join(", ") || "None";
-      boxEl.innerHTML = `
+      setInspectorHtml(boxEl, `
         <div class="rail-chips">
           <div class="rail-chip"><span>CONNECTOR</span><span>${esc(d.connector || "DP-1")}</span></div>
           <div class="rail-chip"><span>MONITOR</span><span>${esc(d.monitor || "None")}</span></div>
           <div class="rail-chip"><span>MODE</span><span>${esc(d.resolution || "Off")}</span></div>
         </div>
-        <p style="margin:4px 0 0;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--mute)">Supported Modes: ${esc(modes)}</p>`;
+        <p style="margin:4px 0 0;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--mute)">Supported Modes: ${esc(modes)}</p>`);
     } else if (selectedPart === "gpio") {
       const pins = (S.gpio && S.gpio.pins) || DEFAULT_GPIO_40;
       let html = `
@@ -3613,9 +3629,9 @@
           </div>`;
       });
       html += "</div>";
-      boxEl.innerHTML = html;
+      setInspectorHtml(boxEl, html);
     } else {
-      boxEl.innerHTML = "";
+      setInspectorHtml(boxEl, "");
     }
   }
 
@@ -4646,32 +4662,38 @@
   }, 1200);
 
   /* ==========================================================================
-     16b. START CAMERA — brings back the camera AI service via /api/camera
+     16b. START/STOP CAMERA — controls the camera AI service via /api/camera
      ========================================================================== */
   const camBtn = $("#camBtn");
+  let camRunning = false, camBusy = false;
   async function camRefresh() {
-    if (modeSource !== "live") return;
+    if (modeSource !== "live" || camBusy) return;
     try {
       const st = await fetch("/api/camera", { cache: "no-store" }).then(r => r.json());
-      camBtn.disabled = st.running;
-      camBtn.textContent = st.state === "activating" ? "Camera starting…" : st.running ? "Camera Running" : "Start Camera";
+      camRunning = !!st.running;
+      camBtn.disabled = false;
+      camBtn.textContent = st.state === "activating" ? "Camera starting… (Stop)" : camRunning ? "Stop Camera" : "Start Camera";
+      camBtn.title = camRunning ? "Stop the live camera AI detection (port 5001)." : "Start the live camera AI detection (port 5001).";
     } catch (_) {}
   }
   camBtn.addEventListener("click", async () => {
-    if (modeSource !== "live") { toast("Start Camera needs the live backend (demo mode)"); return; }
+    if (modeSource !== "live") { toast("Camera control needs the live backend (demo mode)"); return; }
+    const action = camRunning ? "stop" : "start";
+    camBusy = true;
     camBtn.disabled = true;
-    camBtn.textContent = "Starting…";
+    camBtn.textContent = action === "stop" ? "Stopping…" : "Starting…";
     try {
       const res = await fetch("/api/camera", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start" })
+        body: JSON.stringify({ action })
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || ("HTTP " + res.status));
-      toast("Camera AI started (port 5001)");
+      toast(action === "stop" ? "Camera AI stopped" : "Camera AI started (port 5001)");
     } catch (err) {
-      toast("Start Camera: " + err.message);
+      toast("Camera " + action + ": " + err.message);
     } finally {
+      camBusy = false;
       camRefresh();
     }
   });
