@@ -1726,6 +1726,7 @@
           <span class="sw-track"><i></i></span>
           <span class="sw-label" id="pwrLabel">MAXN Super</span>
         </label>
+        <button id="camBtn" class="btn-primary" title="Start the live camera AI detection (port 5001). Clear RAM stops it; this brings it back." disabled>Start Camera</button>
         <button id="ramBtn" class="btn-primary" title="Free RAM by unloading AI models and stopping optional tasks like camera detection (asks for confirmation)">Clear RAM</button>
         <button id="scanBtn" class="btn-primary" title="Scans every subsystem and the carrier PCB, then builds one combined report">Run Diagnosis</button>
         <button id="dockCollapseBtn" class="dock-pill-btn" aria-expanded="true" title="Collapse or expand 3D controls">
@@ -4643,6 +4644,39 @@
     if (modeSource === "live") { try { applyStress(await stressCall("GET")); } catch (_) {} }
     scheduleStressPoll();
   }, 1200);
+
+  /* ==========================================================================
+     16b. START CAMERA — brings back the camera AI service via /api/camera
+     ========================================================================== */
+  const camBtn = $("#camBtn");
+  async function camRefresh() {
+    if (modeSource !== "live") return;
+    try {
+      const st = await fetch("/api/camera", { cache: "no-store" }).then(r => r.json());
+      camBtn.disabled = st.running;
+      camBtn.textContent = st.state === "activating" ? "Camera starting…" : st.running ? "Camera Running" : "Start Camera";
+    } catch (_) {}
+  }
+  camBtn.addEventListener("click", async () => {
+    if (modeSource !== "live") { toast("Start Camera needs the live backend (demo mode)"); return; }
+    camBtn.disabled = true;
+    camBtn.textContent = "Starting…";
+    try {
+      const res = await fetch("/api/camera", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start" })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || ("HTTP " + res.status));
+      toast("Camera AI started (port 5001)");
+    } catch (err) {
+      toast("Start Camera: " + err.message);
+    } finally {
+      camRefresh();
+    }
+  });
+  setTimeout(camRefresh, 1500);
+  setInterval(camRefresh, 8000);
 
   /* ==========================================================================
      16. CLEAR RAM — confirm modal, then unload Ollama models via /api/ram

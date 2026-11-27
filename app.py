@@ -1814,6 +1814,44 @@ def api_ram():
 
 
 # ---------------------------------------------------------------------------
+# Camera AI: start / status via the user systemd unit (Clear RAM stops it, this brings it back)
+# ---------------------------------------------------------------------------
+CAMERA_UNIT = "ai_camera.service"
+
+
+def _user_systemctl(*args, timeout=15):
+    env = dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{os.getuid()}")
+    return subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True,
+                          timeout=timeout, env=env)
+
+
+def _camera_status():
+    try:
+        state = _user_systemctl("is-active", CAMERA_UNIT, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        state = "unknown"
+    return {"state": state, "running": state in ("active", "activating")}
+
+
+@app.route("/api/camera", methods=["GET", "POST"])
+def api_camera():
+    if request.method == "GET":
+        return jsonify(_camera_status())
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or body.get("action") != "start":
+        return jsonify({"error": 'Body must be {"action": "start"}'}), 400
+    try:
+        proc = _user_systemctl("start", CAMERA_UNIT)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return jsonify({"error": f"Could not start camera: {exc}"}), 500
+    if proc.returncode != 0:
+        return jsonify({"error": (proc.stderr.strip().splitlines() or ["start failed"])[-1]}), 500
+    return jsonify(_camera_status())
+
+
+# ---------------------------------------------------------------------------
 # Power mode toggle: MAXN_SUPER <-> normal (25W) via nvpmodel
 # ---------------------------------------------------------------------------
 NVPMODEL = "/usr/sbin/nvpmodel"
