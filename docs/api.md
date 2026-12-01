@@ -14,7 +14,9 @@ Responses are JSON. There is no authentication; see the security notes in the
 | POST | `/api/chat` | AI chat grounded in live telemetry. |
 | GET, POST | `/api/stress` | Stress test status and control. |
 | GET, POST | `/api/ram` | RAM status; unload Ollama models and stop optional tasks. |
+| GET, POST | `/api/camera` | Start, stop or read the camera AI service (`ai_camera.service`). |
 | GET, POST | `/api/power` | Read or switch the Jetson power mode (MAXN_SUPER or 25W). |
+| GET, POST, DELETE | `/api/ai/*` | AI provider list, models, API keys, RAM release and Codex sign-in (see below). |
 
 ## `GET /api/stats`
 
@@ -103,8 +105,12 @@ Backend failures return HTTP 500: `{ "error": "AI backend error: ..." }`.
 | POST | `/api/ai/release-local` | Unload Ollama models from RAM; returns `freed` and `freed_mb`. |
 | POST | `/api/ai/key` | `{ "provider": "openai\|anthropic", "key": "..." }` stores a key (file mode 0600). |
 | DELETE | `/api/ai/key` | `{ "provider": ... }` removes a saved key. |
+| GET | `/api/ai/codex/login` | Codex device-code sign-in status: `state`, `url`, `code`, `error`, `expires_in`. |
+| POST | `/api/ai/codex/login` | Starts `codex login --device-auth` and returns the link and code. `404` if the CLI is missing, `409` if already signed in. |
+| DELETE | `/api/ai/codex/login` | Cancels a pending sign-in. |
+| POST | `/api/ai/codex/logout` | Signs Codex out and drops any half-finished sign-in. |
 
-Keys are write-only: no endpoint returns one.
+Keys are write-only: no endpoint returns one. State-changing calls reject cross-origin requests with `403`. When a provider needs a key or sign-in, `/api/chat` and `/api/diagnose` return `401` with `needs_key` or `needs_login` set.
 
 ## `GET|POST /api/diagnose`
 

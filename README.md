@@ -32,7 +32,7 @@ assistant that answers questions using the device's own live data.
 - **Power mode switch**: toggle between MAXN_SUPER and 25W from the dashboard
   (needs a one-time sudoers rule, see the dashboard guide).
 - **AI assistant**: chat panel grounded in live telemetry. Runs fully local by
-  default (Ollama), or against any OpenAI-compatible API or the Codex CLI.
+  default (Ollama), or with OpenAI, Claude or the Codex CLI chosen from the panel.
 - **Demo mode**: when the API is unreachable (for example when opened on a
   laptop) the page falls back to simulated telemetry with a fault simulator.
 
