@@ -87,12 +87,29 @@ Validation (HTTP 400 on failure):
 - Only the last `MAX_HISTORY_MESSAGES` (default 4) are used, and the last one
   must be from the user.
 
+Optional `provider` (`ollama`, `openai`, `anthropic`, `codex`, `local`) and
+`model` select the backend for this request; without them the `AI_BACKEND`
+default is used. Unknown provider or invalid model gives HTTP 400; a cloud
+provider with no API key gives HTTP 401 with `{ "needs_key": true, "provider": ... }`.
+
 Backend failures return HTTP 500: `{ "error": "AI backend error: ..." }`.
+
+## `/api/ai/*`
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/ai/providers` | Providers with `configured`, `key_source`, `key_hint` (last 4 chars), `cloud`, `limit`, and the server default. |
+| GET | `/api/ai/models?provider=ID` | Model names for a provider (live when possible). |
+| POST | `/api/ai/release-local` | Unload Ollama models from RAM; returns `freed` and `freed_mb`. |
+| POST | `/api/ai/key` | `{ "provider": "openai\|anthropic", "key": "..." }` stores a key (file mode 0600). |
+| DELETE | `/api/ai/key` | `{ "provider": ... }` removes a saved key. |
+
+Keys are write-only: no endpoint returns one.
 
 ## `GET|POST /api/diagnose`
 
 No body needed. Collects a snapshot, asks the backend to diagnose it and
-returns the same shape as `/api/chat`.
+returns the same shape as `/api/chat`; it also accepts `provider` and `model` in a JSON body.
 
 ## `GET|POST /api/stress`
 

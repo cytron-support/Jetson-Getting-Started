@@ -45,6 +45,15 @@ for each chat or diagnosis request.
 
 ## Assistant role
 
+The assistant treats every technology question as in scope: the Jetson Orin Nano
+and its hardware, JetPack and flashing, Linux on the device (logs, services,
+networking, packages, security, scripts), software and AI workloads (Docker,
+CUDA, TensorRT, DeepStream, running LLMs), peripherals and electronics. It only
+refuses clearly unrelated topics such as cooking, sports or politics, and it is
+told to answer when unsure. When a question mentions logs, services, errors,
+boot or the kernel, the server adds the failed systemd units and the latest
+error-level journal lines to the model's context, so the answer uses real data.
+
 The reusable Jetson assistant role lives in
 `.github/skills/jetson-hardware-assistant/SKILL.md`. The Flask app loads the
 skill body at startup and includes it in both chat and diagnosis system prompts.
@@ -100,7 +109,55 @@ progress message. It displays the answer on success, and displays a visible
 error message when the endpoint reports a failure or the request cannot
 complete.
 
+## Choosing a model
+
+The panel has a provider and a model dropdown, so you are not tied to the model
+the server was started with. Your choice is remembered in the browser; until you
+pick something, the server default (`AI_BACKEND`) is used.
+
+| Provider | Key needed | Runs where | Notes |
+| --- | --- | --- | --- |
+| Local (Ollama) | No | On the Jetson | The model list is whatever you have pulled into Ollama. |
+| OpenAI | Yes | Cloud | The model list is fetched live once a key is set. |
+| Claude (Anthropic) | Yes | Cloud | The model list is fetched live once a key is set. |
+| Codex CLI | No (uses `codex login`) | Cloud | The panel shows whether the CLI is installed and logged in. |
+| Built-in report | No | On the Jetson | Keyword-based report, no LLM. |
+
+When you pick a provider that needs a key, the panel asks for it. If a request
+arrives without one, the server answers HTTP 401 with `needs_key: true` and the
+panel opens the key box.
+
+- **Where keys live:** `~/.config/macmini/ai_keys.json` (override with
+  `AI_KEYS_FILE`), created with mode `0600`. The API never returns a key, only
+  whether one is set and its last four characters. A key saved in the panel
+  wins over `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` in the environment; the
+  environment ones are used when nothing is saved and cannot be removed from the
+  panel.
+- **Privacy:** cloud providers receive your question history and the live
+  telemetry JSON. The panel shows a note when a cloud provider is selected.
+  Anyone who can open the dashboard can use or replace the saved keys, so only
+  expose it on a network you trust (or put authentication in front of it).
+- **RAM:** cloud providers need almost no memory on the Jetson (Codex peaks
+  around 160 MB while answering). The local Ollama model is the big consumer
+  (about 3 GB for the default model) and stays loaded after a local chat, so the
+  server unloads it whenever a cloud provider is selected or used
+  (`POST /api/ai/release-local`). The model reloads on the next local chat.
+- **Errors are shown, not hidden:** an explicitly chosen provider never falls
+  back silently to the built-in report. Only the legacy `AI_BACKEND=codex`
+  default does.
+- **Context bar:** the limit follows the selected provider (8,192 locally, 128k
+  for OpenAI and Codex, 200k for Claude).
+
 ## HTTP API
+
+### `GET /api/ai/providers`, `GET /api/ai/models?provider=ID`, `POST|DELETE /api/ai/key`
+
+`providers` lists each provider with `configured`, `key_source`
+(`saved`/`env`), `key_hint`, `cloud`, `limit` and a status `detail`, plus the
+server `default`. `models` returns the model names for one provider
+(`warning` is set if the live list failed and a built-in list was used).
+`key` takes `{"provider": "openai|anthropic", "key": "..."}` to save a key, or
+`DELETE` with `{"provider": ...}` to remove it.
 
 ### `POST /api/chat`
 
@@ -113,6 +170,11 @@ The dashboard sends JSON with the conversation in `messages`:
   ]
 }
 ```
+
+Add `"provider"` (`ollama`, `openai`, `anthropic`, `codex`, `local`) and
+optionally `"model"` to pick a backend for that request; leave them out to use
+the server default. An unknown provider or malformed model name returns HTTP 400,
+and a cloud provider without a key returns HTTP 401 with `needs_key: true`.
 
 For callers that do not send a history, the endpoint also accepts one question
 in any of `message`, `prompt`, `question`, `query`, or `text`. An empty request
@@ -155,6 +217,9 @@ Set these environment variables before starting the application:
 | `OPENAI_MODEL` | `nemotron-3-nano:4b` locally, or `gpt-4o-mini` with an OpenAI key | Model sent to the configured endpoint. |
 | `CHAT_CONTEXT_LIMIT` | `8192` | Token budget shown in the chat usage bar; the UI resets the conversation when it fills. |
 | `MAX_HISTORY_MESSAGES` | `4` | Recent messages forwarded to the model. |
+| `ANTHROPIC_API_KEY` | empty | Optional Claude key; a key saved in the panel takes precedence. |
+| `AI_KEYS_FILE` | `~/.config/macmini/ai_keys.json` | Where keys saved from the panel are stored (mode `0600`). |
+| `ANTHROPIC_MAX_TOKENS` | `1024` | Maximum reply length requested from Claude. |
 | `PORT` | `5000` | Flask listening port. |
 
 For local endpoints the request sets `reasoning_effort` to `none` and

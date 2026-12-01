@@ -22,15 +22,35 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 app = Flask(__name__, static_folder=STATIC_DIR)
 
 JETSON_SCOPE_PROMPT = (
-    "You are the NVIDIA Jetson Assistant for this device: a concise, professional hardware and "
-    "systems engineer. Answer questions about NVIDIA Jetson hardware, JetPack/L4T, CPU/GPU/memory/"
-    "thermal/power/storage/network diagnostics, and electronics (GPIO, I2C, SPI, UART, PWM, power "
-    "rails, sensors). Questions about this device's health, temperatures, performance or the live "
-    "telemetry below are ALWAYS in scope. Ground answers in the telemetry, give specific values, "
-    "and keep replies short and well structured. "
-    "Only if a question is clearly unrelated to Jetson, embedded systems or electronics (for example "
-    "cooking, politics or general chit-chat), reply ONLY with: "
-    "'Out of scope. I only answer questions about NVIDIA Jetson hardware, electronics, embedded engineering, and troubleshooting for this system.'"
+    "You are the NVIDIA Jetson Orin Nano Assistant for this device: a concise, professional "
+    "hardware, systems, software and AI engineer. Treat EVERY question as in scope unless it is "
+    "plainly unrelated to computers, electronics or technology. In scope includes, without limit: "
+    "the Jetson Orin Nano and the wider Jetson family (specs, carrier board, ports, 40-pin header, "
+    "M.2, CSI cameras, power modes, cooling), JetPack/L4T/SDK Manager, flashing and recovery, boot "
+    "media, firmware; the Linux operating system on the device (system logs, journalctl, failed "
+    "services, systemd, processes, packages, users, permissions, storage, networking, Wi-Fi, SSH, "
+    "security, updates, shell commands and scripts); software and programming on the device "
+    "(Python, C/C++, Docker, containers, CUDA, cuDNN, TensorRT, DeepStream, VPI, Isaac, ROS, "
+    "OpenCV, GStreamer); AI and machine learning (running LLMs and vision models, Ollama, "
+    "llama.cpp, vLLM, Jetson AI Lab, model optimisation); cameras, displays, USB and peripherals; "
+    "electronics (GPIO, I2C, SPI, UART, PWM, CAN, power rails, sensors, motors); and the "
+    "dashboard application itself. Anything about this device's health, logs, services, "
+    "temperatures, performance or the live telemetry below is ALWAYS in scope. Ground answers in "
+    "the telemetry and logs provided when relevant, give specific values and commands, be honest "
+    "when unsure or when a spec depends on the module variant (4 GB/8 GB, Super) or JetPack "
+    "version, and keep replies short and well structured. "
+    "Format: begin with one plain sentence that answers the question, then use short '## ' "
+    "section headings. Under a heading write facts as '- **Name:** detail' lines and procedures as "
+    "numbered lines '1. do this', always with real names and values, never placeholder words. "
+    "Example: '## Connect to Wi-Fi' then '- **List networks:** run `nmcli device wifi list`' then "
+    "'1. Run `nmcli device wifi connect SSID password PASS`'. Put commands in backticks. No "
+    "emojis, tables, horizontal rules, italics or other markup. Only quote readings that appear in "
+    "the telemetry or logs provided; never invent values or claim a state you were not given. "
+    "Refuse ONLY when the question is clearly unrelated to technology, for example cooking, "
+    "sports, politics, celebrity gossip or small talk. If you are unsure whether a question is in "
+    "scope, answer it. Never refuse questions about logs, services, errors, Linux, networking, "
+    "software, AI or this device. When you must refuse, reply ONLY with: "
+    "'Out of scope. I only answer questions about the Jetson Orin Nano and the technology around it: hardware, Linux, software, AI and electronics.'"
 )
 
 
@@ -709,29 +729,18 @@ def snapshot():
     }
 
 
-def call_openai(messages):
-    """Call local Ollama or OpenAI-compatible /v1/chat/completions endpoint."""
-    is_local = "127.0.0.1" in OPENAI_BASE_URL or "localhost" in OPENAI_BASE_URL
-    if not OPENAI_API_KEY and not is_local:
-        raise RuntimeError("OPENAI_API_KEY is not set.")
-
-    payload = {
-        "model": OPENAI_MODEL,
-        "messages": messages,
-        "temperature": 0.1,
-    }
-    if is_local:
+def _chat_completions(url, key, model, messages, local):
+    """POST to an OpenAI-compatible /v1/chat/completions endpoint and return the cleaned answer."""
+    payload = {"model": model, "messages": messages, "temperature": 0.1}
+    if local:
         payload["reasoning_effort"] = "none"
 
     headers = {"Content-Type": "application/json"}
-    if OPENAI_API_KEY:
-        headers["Authorization"] = f"Bearer {OPENAI_API_KEY}"
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
 
     req = urllib.request.Request(
-        OPENAI_BASE_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
+        url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
     )
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
@@ -739,12 +748,12 @@ def call_openai(messages):
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="replace")[:300].strip()
         raise RuntimeError(
-            f"LLM endpoint {OPENAI_BASE_URL} returned HTTP {e.code} (model={OPENAI_MODEL}): {detail or e.reason}"
+            f"LLM endpoint {url} returned HTTP {e.code} (model={model}): {detail or e.reason}"
         ) from e
     except (urllib.error.URLError, TimeoutError) as e:
-        raise RuntimeError(f"Cannot reach LLM endpoint {OPENAI_BASE_URL} (model={OPENAI_MODEL}): {e}") from e
+        raise RuntimeError(f"Cannot reach LLM endpoint {url} (model={model}): {e}") from e
     except ValueError as e:
-        raise RuntimeError(f"LLM endpoint {OPENAI_BASE_URL} returned invalid JSON") from e
+        raise RuntimeError(f"LLM endpoint {url} returned invalid JSON") from e
 
     _usage.value = data.get("usage") if isinstance(data.get("usage"), dict) else None
     try:
@@ -757,7 +766,15 @@ def call_openai(messages):
     return answer
 
 
-def call_codex(messages):
+def call_openai(messages):
+    """Call local Ollama or OpenAI-compatible endpoint configured through the environment."""
+    is_local = "127.0.0.1" in OPENAI_BASE_URL or "localhost" in OPENAI_BASE_URL
+    if not OPENAI_API_KEY and not is_local:
+        raise RuntimeError("OPENAI_API_KEY is not set.")
+    return _chat_completions(OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL, messages, is_local)
+
+
+def call_codex(messages, model=None):
     if not shutil.which(CODEX_BIN) and not os.path.isfile(CODEX_BIN):
         raise RuntimeError(f"Codex binary '{CODEX_BIN}' not found.")
 
@@ -782,8 +799,8 @@ def call_codex(messages):
             "-c",
             f'sandbox_mode="{CODEX_SANDBOX}"',
         ]
-        if CODEX_MODEL:
-            cmd += ["-m", CODEX_MODEL]
+        if model or CODEX_MODEL:
+            cmd += ["-m", model or CODEX_MODEL]
         cmd.append("-")
 
         proc = subprocess.run(
@@ -1090,23 +1107,360 @@ def call_local(messages):
         )
 
     return (
-        "Out of scope. I only answer questions about NVIDIA Jetson hardware, "
-        "electronics, embedded engineering, and troubleshooting for this system."
+        "Out of scope. I only answer questions about the Jetson Orin Nano and the technology "
+        "around it: hardware, Linux, software, AI and electronics."
     )
 
 
-def _usage_payload(messages, answer):
+# ---------------------------------------------------------------------------
+# Selectable AI providers. The browser picks provider + model per request; API keys
+# for cloud providers are stored server-side (0600) and never sent back to the browser.
+# ---------------------------------------------------------------------------
+AI_KEYS_FILE = os.getenv("AI_KEYS_FILE", os.path.expanduser("~/.config/macmini/ai_keys.json"))
+OPENAI_CLOUD_URL = os.getenv("OPENAI_CLOUD_URL", "https://api.openai.com/v1")
+ANTHROPIC_URL = os.getenv("ANTHROPIC_URL", "https://api.anthropic.com/v1")
+ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_MAX_TOKENS = int(os.getenv("ANTHROPIC_MAX_TOKENS", "1024"))
+_KEY_ENV = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+_keys_lock = threading.Lock()
+_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}$")
+_KEY_RE = re.compile(r"^[\x21-\x7e]{8,512}$")  # printable, no whitespace
+
+_FALLBACK_MODELS = {
+    "openai": ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
+    "anthropic": ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+    "codex": [],
+}
+
+
+def _load_keys():
+    try:
+        with open(AI_KEYS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def set_api_key(provider, key):
+    """Persist (or, with an empty key, remove) a provider's API key. File is mode 0600."""
+    with _keys_lock:
+        keys = _load_keys()
+        if key:
+            keys[provider] = key
+        else:
+            keys.pop(provider, None)
+        os.makedirs(os.path.dirname(AI_KEYS_FILE), mode=0o700, exist_ok=True)
+        tmp = AI_KEYS_FILE + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(keys, f)
+        os.replace(tmp, AI_KEYS_FILE)
+
+
+def get_api_key(provider):
+    """(key, source) where source is 'saved', 'env' or None. Saved keys win over the environment."""
+    saved = _load_keys().get(provider)
+    if isinstance(saved, str) and saved:
+        return saved, "saved"
+    env = os.getenv(_KEY_ENV.get(provider, ""), "")
+    return (env, "env") if env else ("", None)
+
+
+def _require_key(provider):
+    key, _ = get_api_key(provider)
+    if not key:
+        raise MissingKey(provider)
+    return key
+
+
+class MissingKey(RuntimeError):
+    def __init__(self, provider):
+        super().__init__(f"{provider} needs an API key. Add one in the AI panel.")
+        self.provider = provider
+
+
+def _http_json(url, headers=None, payload=None, timeout=120):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    hdrs = {"Content-Type": "application/json", **(headers or {})}
+    req = urllib.request.Request(url, data=data, headers=hdrs, method="POST" if data else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _release_local_models():
+    """Best-effort: evict every model Ollama holds in RAM. Returns [{'name', 'size_mb'}] freed."""
+    freed = []
+    for m in _ollama_loaded() or []:
+        try:
+            _ollama_call("/api/generate", {"model": m["name"], "keep_alive": 0}, timeout=15)
+            freed.append(m)
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+    return freed
+
+
+def _call_ollama_provider(messages, model):
+    url = OLLAMA_API + "/v1/chat/completions"
+    return _chat_completions(url, "", model or OPENAI_MODEL, messages, True)
+
+
+def _call_openai_provider(messages, model):
+    key = _require_key("openai")
+    url = OPENAI_CLOUD_URL.rstrip("/") + "/chat/completions"
+    return _chat_completions(url, key, model or _FALLBACK_MODELS["openai"][0], messages, False)
+
+
+def _anthropic_messages(messages):
+    """Split the system prompt out and coerce history to Anthropic's strict user/assistant alternation."""
+    system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+    turns = []
+    for m in messages:
+        if m["role"] not in ("user", "assistant"):
+            continue
+        if turns and turns[-1]["role"] == m["role"]:
+            turns[-1]["content"] += "\n\n" + m["content"]
+        elif turns or m["role"] == "user":  # must start with a user turn
+            turns.append({"role": m["role"], "content": m["content"]})
+    return system, turns
+
+
+def _call_anthropic_provider(messages, model):
+    key = _require_key("anthropic")
+    model = model or _FALLBACK_MODELS["anthropic"][0]
+    system, turns = _anthropic_messages(messages)
+    payload = {"model": model, "max_tokens": ANTHROPIC_MAX_TOKENS, "messages": turns}
+    if system:
+        payload["system"] = system
+    url = ANTHROPIC_URL.rstrip("/") + "/messages"
+    try:
+        data = _http_json(url, {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}, payload)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")[:300].strip()
+        raise RuntimeError(f"Anthropic API returned HTTP {e.code} (model={model}): {detail or e.reason}") from e
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError(f"Cannot reach Anthropic API (model={model}): {e}") from e
+    except ValueError as e:
+        raise RuntimeError("Anthropic API returned invalid JSON") from e
+
+    u = data.get("usage") if isinstance(data.get("usage"), dict) else None
+    _usage.value = {"total_tokens": u.get("input_tokens", 0) + u.get("output_tokens", 0)} if u else None
+    blocks = data.get("content") if isinstance(data.get("content"), list) else []
+    text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+    answer = clean(text)
+    if not answer:
+        raise RuntimeError("Anthropic API returned an empty response.")
+    return answer
+
+
+def _codex_logged_in():
+    """True/False from `codex login status`, or None when the CLI is missing."""
+    if not shutil.which(CODEX_BIN) and not os.path.isfile(CODEX_BIN):
+        return None
+    try:
+        proc = subprocess.run([CODEX_BIN, "login", "status"], capture_output=True, text=True, timeout=8)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0 and "not logged in" not in (proc.stdout + proc.stderr).lower()
+
+
+class NeedsLogin(RuntimeError):
+    def __init__(self, provider="codex"):
+        super().__init__("Codex is not signed in. Use Sign in in the AI panel.")
+        self.provider = provider
+
+
+# Codex sign-in from the dashboard: runs `codex login --device-auth`, which prints a URL and a
+# one-time code. The user opens the URL in any browser and enters the code; no redirect to this
+# device is needed, so it works headless and from another machine.
+CODEX_LOGIN_TTL = 900  # the code expires after 15 minutes
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_CODEX_URL_RE = re.compile(r"https://(?:[A-Za-z0-9-]+\.)*openai\.com/[^\s\x1b]*")
+_CODEX_CODE_RE = re.compile(r"\b[A-Z0-9]{4,5}-[A-Z0-9]{4,6}\b")
+_codex_login = {"state": "idle", "url": "", "code": "", "error": "", "proc": None, "started": 0.0}
+_codex_login_lock = threading.Lock()
+
+
+def _parse_codex_login(text):
+    """(url, code) found in `codex login --device-auth` output ('' when not present yet)."""
+    text = _ANSI_RE.sub("", text)
+    url = _CODEX_URL_RE.search(text)
+    code = _CODEX_CODE_RE.search(text)
+    return (url.group(0) if url else ""), (code.group(0) if code else "")
+
+
+def _codex_login_reader(proc):
+    buf = ""
+    for line in proc.stdout:
+        buf += _ANSI_RE.sub("", line)
+        url, code = _parse_codex_login(buf)
+        with _codex_login_lock:
+            if _codex_login["proc"] is proc:
+                _codex_login.update(url=url, code=code)
+    rc = proc.wait()
+    with _codex_login_lock:
+        if _codex_login["proc"] is not proc or _codex_login["state"] != "pending":
+            return
+        if rc == 0:
+            _codex_login["state"] = "done"
+        else:
+            tail = [l.strip() for l in buf.splitlines() if l.strip()]
+            _codex_login.update(state="error", error=(tail[-1] if tail else "Sign-in failed")[:200])
+
+
+def _codex_login_stop(state, error="", only_proc=None):
+    """End a pending sign-in (cancel/expire). Caller holds no lock."""
+    with _codex_login_lock:
+        proc = _codex_login["proc"]
+        if only_proc is not None and proc is not only_proc:
+            return  # a timer from an earlier attempt
+        if _codex_login["state"] == "pending":
+            _codex_login.update(state=state, error=error)
+    if proc and proc.poll() is None:
+        proc.kill()
+
+
+def _codex_login_view():
+    with _codex_login_lock:
+        st = dict(_codex_login)
+    pending = st["state"] == "pending"
+    return {"state": st["state"], "url": st["url"], "code": st["code"], "error": st["error"],
+            "expires_in": max(0, int(CODEX_LOGIN_TTL - (time.time() - st["started"]))) if pending else 0}
+
+
+@app.route("/api/ai/codex/login", methods=["GET", "POST", "DELETE"])
+def api_codex_login():
+    if request.method == "GET":
+        return jsonify(_codex_login_view())
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    if request.method == "DELETE":
+        _codex_login_stop("cancelled")
+        return jsonify(_codex_login_view())
+
+    logged_in = _codex_logged_in()
+    if logged_in is None:
+        return jsonify({"error": "Codex CLI is not installed"}), 404
+    if logged_in:
+        return jsonify({"error": "Codex is already signed in"}), 409
+    with _codex_login_lock:
+        running = _codex_login["state"] == "pending" and _codex_login["proc"] and _codex_login["proc"].poll() is None
+        if not running:
+            try:
+                proc = subprocess.Popen([CODEX_BIN, "login", "--device-auth"], stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True,
+                                        cwd=os.path.expanduser("~"))
+            except OSError as exc:
+                return jsonify({"error": f"Cannot start Codex sign-in: {exc}"}), 500
+            _codex_login.update(state="pending", url="", code="", error="", proc=proc, started=time.time())
+            threading.Thread(target=_codex_login_reader, args=(proc,), daemon=True).start()
+            timer = threading.Timer(CODEX_LOGIN_TTL, _codex_login_stop, args=("expired", "The code expired", proc))
+            timer.daemon = True
+            timer.start()
+    deadline = time.time() + 12  # give the CLI a moment to print the link and code
+    while time.time() < deadline:
+        view = _codex_login_view()
+        if view["state"] != "pending" or (view["url"] and view["code"]):
+            break
+        time.sleep(0.2)
+    return jsonify(_codex_login_view())
+
+
+@app.route("/api/ai/codex/logout", methods=["POST"])
+def api_codex_logout():
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    if _codex_logged_in() is None:
+        return jsonify({"error": "Codex CLI is not installed"}), 404
+    _codex_login_stop("cancelled")  # drop any half-finished sign-in too
+    try:
+        proc = subprocess.run([CODEX_BIN, "logout"], capture_output=True, text=True, timeout=15,
+                              cwd=os.path.expanduser("~"))
+    except (OSError, subprocess.SubprocessError) as exc:
+        return jsonify({"error": f"Codex sign-out failed: {exc}"}), 500
+    if proc.returncode != 0:
+        detail = _ANSI_RE.sub("", (proc.stderr or proc.stdout or "").strip())[-200:]
+        return jsonify({"error": detail or "Codex sign-out failed"}), 500
+    return jsonify({"ok": True, "signed_in": bool(_codex_logged_in())})
+
+
+def _list_models(provider):
+    """(models, error). Live list from the provider when possible, else a curated fallback."""
+    fallback = _FALLBACK_MODELS.get(provider, [])
+    try:
+        if provider == "ollama":
+            tags = _ollama_call("/api/tags", timeout=3).get("models", [])
+            return [m.get("name") or m.get("model") for m in tags if m.get("name") or m.get("model")], None
+        if provider == "openai":
+            data = _http_json(OPENAI_CLOUD_URL.rstrip("/") + "/models",
+                              {"Authorization": f"Bearer {_require_key('openai')}"}, timeout=10)
+            ids = sorted(m["id"] for m in data.get("data", [])
+                         if re.match(r"^(gpt-|o\d|chatgpt-)", m.get("id", ""))
+                         and not re.search(r"audio|realtime|transcribe|tts|image|embed|moderation|search", m["id"]))
+            return ids or fallback, None
+        if provider == "anthropic":
+            data = _http_json(ANTHROPIC_URL.rstrip("/") + "/models?limit=100",
+                              {"x-api-key": _require_key("anthropic"), "anthropic-version": ANTHROPIC_VERSION},
+                              timeout=10)
+            ids = [m["id"] for m in data.get("data", []) if m.get("id")]
+            return ids or fallback, None
+    except MissingKey:
+        return fallback, None
+    except Exception as exc:  # network / auth problems: still let the user pick a known model
+        return fallback, str(exc)
+    return fallback, None
+
+
+def _call_codex_provider(messages, model):
+    try:
+        return call_codex(messages, model or None)
+    except RuntimeError as exc:
+        if _codex_logged_in() is False:
+            raise NeedsLogin() from exc
+        raise
+
+
+def _call_local_provider(messages, _model):
+    return call_local(messages)
+
+
+# id -> label, runs on this device?, needs an API key?, context window (tokens), call function
+PROVIDERS = {
+    "ollama": {"label": "Local (Ollama)", "cloud": False, "needs_key": False,
+               "limit": None, "call": _call_ollama_provider},
+    "openai": {"label": "OpenAI", "cloud": True, "needs_key": True,
+               "limit": 128000, "call": _call_openai_provider},
+    "anthropic": {"label": "Claude (Anthropic)", "cloud": True, "needs_key": True,
+                  "limit": 200000, "call": _call_anthropic_provider},
+    "codex": {"label": "Codex CLI", "cloud": True, "needs_key": False,
+              "limit": 128000, "call": _call_codex_provider},
+    "local": {"label": "Built-in report (no LLM)", "cloud": False, "needs_key": False,
+              "limit": None, "call": _call_local_provider},
+}
+
+
+def _default_provider():
+    return AI_BACKEND if AI_BACKEND in PROVIDERS else "local"
+
+
+def _usage_payload(messages, answer, provider=None):
     """Token usage for the last call; falls back to a ~4 chars/token estimate."""
     u = getattr(_usage, "value", None) or {}
     used = u.get("total_tokens")
     if not used:
         chars = sum(len(str(m.get("content", ""))) for m in messages) + len(answer or "")
         used = chars // 4
-    return {"used": int(used), "limit": CHAT_CONTEXT_LIMIT}
+    limit = (PROVIDERS.get(provider) or {}).get("limit") or CHAT_CONTEXT_LIMIT
+    return {"used": int(used), "limit": limit}
 
 
-def ask_ai(messages):
+def ask_ai(messages, provider=None, model=None):
+    """Answer with an explicitly chosen provider, or the AI_BACKEND default when none is given."""
     _usage.value = None
+    if provider:
+        if PROVIDERS[provider]["cloud"]:
+            _release_local_models()  # the local model is idle now; give its RAM back
+        return PROVIDERS[provider]["call"](messages, model)
     if AI_BACKEND in ("ollama", "openai"):
         return call_openai(messages)
     if AI_BACKEND == "codex":
@@ -1118,6 +1472,91 @@ def ask_ai(messages):
     if AI_BACKEND != "local":
         app.logger.warning("Unknown AI_BACKEND %r, using local report", AI_BACKEND)
     return call_local(messages)
+
+
+def _read_selection(body):
+    """(provider, model, error_response) from a request body. provider None = server default."""
+    provider = body.get("provider")
+    model = body.get("model")
+    if provider in (None, ""):
+        return None, None, None
+    if not isinstance(provider, str) or provider not in PROVIDERS:
+        return None, None, (jsonify({"error": f"Unknown provider {provider!r}"}), 400)
+    if model in (None, ""):
+        return provider, None, None
+    if not isinstance(model, str) or not _MODEL_RE.match(model):
+        return None, None, (jsonify({"error": "Invalid model name"}), 400)
+    return provider, model, None
+
+
+def _ai_error(exc):
+    if isinstance(exc, NeedsLogin):
+        return jsonify({"error": str(exc), "needs_login": True, "provider": exc.provider}), 401
+    if isinstance(exc, MissingKey):
+        return jsonify({"error": str(exc), "needs_key": True, "provider": exc.provider}), 401
+    return jsonify({"error": f"AI backend error: {exc}"}), 500
+
+
+@app.route("/api/ai/providers")
+def api_ai_providers():
+    codex_ok = _codex_logged_in()
+    out = []
+    for pid, p in PROVIDERS.items():
+        item = {"id": pid, "label": p["label"], "cloud": p["cloud"], "needs_key": p["needs_key"],
+                "limit": p["limit"] or CHAT_CONTEXT_LIMIT, "configured": True, "key_source": None,
+                "key_hint": None, "available": True, "detail": ""}
+        if p["needs_key"]:
+            key, source = get_api_key(pid)
+            item.update(configured=bool(key), key_source=source,
+                        key_hint=("…" + key[-4:]) if key and source == "saved" else None)
+        if pid == "codex":
+            item["available"] = codex_ok is not None
+            item["configured"] = bool(codex_ok)
+            item["detail"] = ("Logged in" if codex_ok else
+                              "Not signed in" if codex_ok is False else "Codex CLI not installed")
+        if pid == "ollama":
+            item["available"] = _ollama_loaded() is not None
+            item["detail"] = "" if item["available"] else "Ollama is not running"
+        out.append(item)
+    return jsonify({"providers": out, "default": {"provider": _default_provider(),
+                                                  "model": OPENAI_MODEL if _default_provider() == "ollama" else ""}})
+
+
+@app.route("/api/ai/models")
+def api_ai_models():
+    provider = request.args.get("provider", "")
+    if provider not in PROVIDERS:
+        return jsonify({"error": "Unknown provider"}), 400
+    models, err = _list_models(provider)
+    return jsonify({"provider": provider, "models": models, "warning": err})
+
+
+@app.route("/api/ai/release-local", methods=["POST"])
+def api_ai_release_local():
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    freed = _release_local_models()
+    return jsonify({"freed": freed, "freed_mb": sum(m["size_mb"] for m in freed)})
+
+
+@app.route("/api/ai/key", methods=["POST", "DELETE"])
+def api_ai_key():
+    if not _same_origin():
+        return jsonify({"error": "Cross-origin requests are not allowed"}), 403
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    provider = body.get("provider")
+    if provider not in _KEY_ENV:
+        return jsonify({"error": "That provider does not use an API key"}), 400
+    if request.method == "DELETE":
+        set_api_key(provider, "")
+        return jsonify({"ok": True})
+    key = body.get("key")
+    if not isinstance(key, str) or not _KEY_RE.match(key.strip()):
+        return jsonify({"error": "That does not look like an API key"}), 400
+    set_api_key(provider, key.strip())
+    return jsonify({"ok": True})
 
 
 MAX_HISTORY_MESSAGES = int(os.getenv("MAX_HISTORY_MESSAGES", "4"))
@@ -1140,18 +1579,27 @@ def api_stats():
     return jsonify(snapshot())
 
 
-@app.route("/api/scan", methods=["GET"])
-def api_scan():
+def _log_snapshot():
+    """Failed systemd units and the latest error-level journal lines (this boot)."""
     failed = [
         l.split()[0]
         for l in run(["systemctl", "--failed", "--no-legend", "--plain"], timeout=2).splitlines()
         if l.strip()
     ]
     errors = [
-        l
+        l[:240]
         for l in run(["journalctl", "-p", "3", "-b", "--no-pager", "-n", "8"], timeout=2).splitlines()
         if l and not l.startswith("--")
     ]
+    return failed, errors
+
+
+_LOG_WORDS = ("log", "journal", "service", "systemd", "error", "fail", "crash", "dmesg", "boot", "kernel")
+
+
+@app.route("/api/scan", methods=["GET"])
+def api_scan():
+    failed, errors = _log_snapshot()
     l4t = _nv_tegra_release() or "not found"
     cuda_found = os.path.exists("/usr/local/cuda") or bool(shutil.which("nvcc"))
     return jsonify({
@@ -1177,6 +1625,10 @@ def _compact_telemetry(s, include_pins=False):
 
 @app.route("/api/diagnose", methods=["POST", "GET"])
 def api_diagnose():
+    body = request.get_json(silent=True)
+    provider, model, bad = _read_selection(body if isinstance(body, dict) else {})
+    if bad:
+        return bad
     try:
         s = snapshot()
         messages = [
@@ -1194,11 +1646,11 @@ def api_diagnose():
                 "content": "Diagnose this Jetson now, including CPU, GPU, top processes, USB, Ethernet, DisplayPort, and GPIO.",
             },
         ]
-        ans = ask_ai(messages)
+        ans = ask_ai(messages, provider=provider, model=model)
         return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans,
-                        "usage": _usage_payload(messages, ans)})
+                        "usage": _usage_payload(messages, ans, provider)})
     except Exception as e:
-        return jsonify({"error": f"AI backend error: {e}"}), 500
+        return _ai_error(e)
 
 
 @app.route("/api/chat", methods=["POST"])
@@ -1206,6 +1658,9 @@ def api_chat():
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
         return jsonify({"error": "Request body must be a JSON object"}), 400
+    provider, model, bad = _read_selection(body)
+    if bad:
+        return bad
 
     history = body.get("messages") or []
     if not history:
@@ -1250,20 +1705,27 @@ def api_chat():
         s = snapshot()
         last_text = " ".join(str(m.get("content", "")) for m in trimmed_history[-2:]).lower()
         need_pins = any(k in last_text for k in ("gpio", "pin", "header", "j12", "i2c", "spi", "uart", "pwm"))
+        log_block = ""
+        if any(k in last_text for k in _LOG_WORDS):
+            failed, errors = _log_snapshot()
+            log_block = "\n\nSystem logs JSON:\n" + json.dumps(
+                {"failed_services": failed or "none", "recent_errors": errors or "none"},
+                separators=(",", ":"))
         messages = [
             {
                 "role": "system",
                 "content": (
                     f"{JETSON_SCOPE_PROMPT}\n\n"
                     f"Live Jetson telemetry JSON:\n{_compact_telemetry(s, include_pins=need_pins)}"
+                    f"{log_block}"
                 ),
             }
         ] + trimmed_history
-        ans = ask_ai(messages)
+        ans = ask_ai(messages, provider=provider, model=model)
         return jsonify({"reply": ans, "answer": ans, "response": ans, "diagnosis": ans,
-                        "usage": _usage_payload(messages, ans)})
+                        "usage": _usage_payload(messages, ans, provider)})
     except Exception as e:
-        return jsonify({"error": f"AI backend error: {e}"}), 500
+        return _ai_error(e)
 
 
 # ---------------------------------------------------------------------------

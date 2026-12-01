@@ -38,8 +38,8 @@ controls, toasts, sidebar, light/dark mode, and **Hide All**.
 
 Shared scene controls: **Explode** slider (0 / 50 / 100 %), **Turntable**,
 **Airflow** streamlines, floor **Grid**, camera presets (Iso, Top, Side, Front,
-Rear, Reset), mouse orbit / zoom, theme (NVIDIA Dark, NVIDIA Light, Charcoal
-Lab, Midnight, Emerald, Blueprint CAD) and heatsink finish (Titanium,
+Rear, Reset), mouse orbit / zoom, theme (NVIDIA Dark, NVIDIA Light, Charcoal Lab, Midnight, Emerald, Liquid Glass, Blueprint CAD)
+and heatsink finish (Titanium,
 Graphite).
 
 In demo mode a **Simulate** menu appears to preview fault states: AI inference
@@ -130,10 +130,16 @@ The rule only allows `nvpmodel -m 1` and `nvpmodel -m 2`. Remove it with
 
 ## AI Assistant panel
 
-Preset buttons (Thermals, CPU / GPU, Memory, Storage, Power, Logs, Info) send
+The **Topics** drawer is collapsed by default; click it to show the preset
+buttons (Thermals, CPU / GPU, Memory, Storage, Power, Logs, Info), which send
 ready-made questions. **Run Diagnosis** requests a full diagnosis, **Send**
 submits typed questions and **Clear** resets the conversation. A usage bar
 shows how much of the context budget is used; the chat resets itself when it
 fills.
+
+The two dropdowns at the top choose the provider and model: local Ollama models,
+OpenAI, Claude, or the Codex CLI. Cloud providers that need an API key prompt
+for one (**Set key** / **Change key**); the key is stored on the Jetson and never
+shown again. See [ai-chat.md](ai-chat.md#choosing-a-model).
 
 ![AI assistant](images/ai-assistant.png)

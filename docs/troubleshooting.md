@@ -11,6 +11,10 @@
 | Replies say "Out of scope" | The question was judged unrelated to Jetson or electronics. | Rephrase around the device, or edit the skill in `.github/skills/`. |
 | `OPENAI_API_KEY is not set` | Non-local endpoint without a key. | Export `OPENAI_API_KEY`, or use the local default. |
 
+| `<provider> needs an API key` | A cloud provider is selected but no key is saved. | Click **Set key** in the AI panel (or export `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`). |
+| `HTTP 401` from OpenAI or Anthropic | The saved key is wrong or revoked. | **Change key** in the AI panel. |
+| Codex shows "Run `codex login`" | The Codex CLI is installed but not signed in. | Run `codex login` on the Jetson as the user running the dashboard. |
+
 The request timeout to the model is 120 s.
 
 ## Dashboard

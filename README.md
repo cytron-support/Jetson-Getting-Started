@@ -18,7 +18,7 @@ assistant that answers questions using the device's own live data.
   GPIO state, top processes and device info.
 - **Interactive 3D model** (Three.js): X-Ray, Showcase and Thermal modes, an
   exploded view, toggleable layers (carrier, SSD, module, heatsink, fan),
-  airflow streamlines, camera presets, six themes and PNG snapshots. Click a
+  airflow streamlines, camera presets, seven themes and PNG snapshots. Click a
   part to inspect it.
 - **Run Diagnosis**: scans every subsystem and the carrier PCB (power rails,
   thermal zones, PCIe links, NVMe, I2C, over-current events, kernel faults)
@@ -100,6 +100,7 @@ All settings are environment variables; nothing is required.
 | `OPENAI_BASE_URL` | local Ollama (`http://127.0.0.1:11434/v1/chat/completions`) | OpenAI-compatible chat completions URL. |
 | `OPENAI_MODEL` | `nemotron-3-nano:4b` | Model name sent to that endpoint. |
 | `OPENAI_API_KEY` | empty | Required for non-local endpoints. Never commit it. |
+| `ANTHROPIC_API_KEY` | empty | Optional Claude key. Keys can also be entered in the AI panel (stored in `~/.config/macmini/ai_keys.json`, mode 0600). |
 | `CHAT_CONTEXT_LIMIT` | `8192` | Token budget shown in the chat usage bar. |
 | `MAX_HISTORY_MESSAGES` | `4` | Recent chat messages forwarded to the model. |
 | `CODEX_BIN`, `CODEX_SANDBOX`, `CODEX_MODEL` | `codex`, `read-only`, empty | Codex CLI backend options. |
