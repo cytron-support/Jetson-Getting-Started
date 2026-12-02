@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T07:28:27Z",
+  "title": "Design System: Jetson Getting Started",
+  "extensions": {
+    "colorMeta": {
+      "nv-green": {
+        "role": "primary",
+        "displayName": "Jetson Green",
+        "canonical": "#76b900",
+        "tonalRamp": [
+          "#1d2d00",
+          "#314d00",
+          "#4b7800",
+          "#62a000",
+          "#76b900",
+          "#8ed000",
+          "#b4e55c",
+          "#dff3b3"
+        ]
+      },
+      "signal-blue": {
+        "role": "secondary",
+        "displayName": "Signal Blue",
+        "canonical": "#3fb8f5",
+        "tonalRamp": [
+          "#08283b",
+          "#0a4a73",
+          "#0a6ebd",
+          "#2594de",
+          "#3fb8f5",
+          "#7acdf8",
+          "#b2e2fb",
+          "#e0f3fd"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "#f5a524",
+        "tonalRamp": [
+          "#3d2600",
+          "#7a4b00",
+          "#b36b00",
+          "#d98a0a",
+          "#f5a524",
+          "#f8bd57",
+          "#fbd596",
+          "#fdeccf"
+        ]
+      },
+      "bad": {
+        "role": "tertiary",
+        "displayName": "Fault Red",
+        "canonical": "#f25c5c",
+        "tonalRamp": [
+          "#3d0d0d",
+          "#7a1c1c",
+          "#c62828",
+          "#e04545",
+          "#f25c5c",
+          "#f58383",
+          "#f9afaf",
+          "#fddcdc"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Instrument Black",
+        "canonical": "#0d0d0d",
+        "tonalRamp": [
+          "#0d0d0d",
+          "#121212",
+          "#1a1a1a",
+          "#242424",
+          "#3a3a3a",
+          "#555555",
+          "#a8a8a8",
+          "#f2f2f2"
+        ]
+      },
+      "cytron-cyan": {
+        "role": "brand",
+        "displayName": "Cytron Cyan",
+        "canonical": "#0a7fb0",
+        "tonalRamp": [
+          "#031c28",
+          "#06415c",
+          "#0a6a94",
+          "#0a7fb0",
+          "#35b8ec",
+          "#7acdf8",
+          "#b2e2fb",
+          "#e0f3fd"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Score",
+        "purpose": "The single diagnosis score."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Sensor values, badges, identifiers in JetBrains Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-lift",
+        "value": "0 1px 2px rgba(0,0,0,0.10)",
+        "purpose": "Faint lift for the HUD, View bar, Controls panel and part labels. No blur."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Sidebar collapse, panel entrance, chevron rotation."
+      },
+      {
+        "name": "state-fast",
+        "value": "0.15s ease",
+        "purpose": "Color and border changes on controls."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stacked",
+        "value": "980px"
+      },
+      {
+        "name": "toolbar-wrap",
+        "value": "1250px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Run Diagnosis and AI Assistant.",
+      "html": "<button class=\"ds-btn-primary\">Run Diagnosis</button>",
+      "css": ".ds-btn-primary{background:#8ed000;color:#0b1400;border:1px solid #8ed000;border-radius:2px;padding:8px 16px;font:500 12px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;transition:filter .15s ease}.ds-btn-primary:hover{filter:brightness(1.12)}.ds-btn-primary:focus-visible{outline:2px solid #2f8fe0;outline-offset:2px}"
+    },
+    {
+      "name": "Toolbar Toggle",
+      "kind": "button",
+      "refersTo": "toolbar-button",
+      "description": "View bar toggle; pressed is an ink fill, unpressed is dashed and muted.",
+      "html": "<button class=\"ds-tbtn\" aria-pressed=\"true\">HUD</button> <button class=\"ds-tbtn\" aria-pressed=\"false\">Sidebar</button>",
+      "css": ".ds-tbtn{font:500 12px 'IBM Plex Sans',system-ui,sans-serif;padding:3px 6px;border-radius:2px;border:1px solid #3a3a3a;background:transparent;color:#a8a8a8;border-style:dashed;cursor:pointer}.ds-tbtn[aria-pressed=true]{background:#f2f2f2;border:1px solid #f2f2f2;color:#0d0d0d}.ds-tbtn:focus-visible{outline:2px solid #2f8fe0;outline-offset:2px}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "Live or demo connection state; the dot carries the color.",
+      "html": "<span class=\"ds-badge\"><i class=\"ds-dot\"></i>Live</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;font:500 12px 'IBM Plex Mono',monospace;padding:4px 8px;border-radius:2px;background:rgba(118,185,0,.18);border:1px solid #76b900;color:#f2f2f2}.ds-dot{width:6px;height:6px;border-radius:50%;background:#8ed000}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Sidebar card with a title bar and one hairline.",
+      "html": "<div class=\"ds-card\"><h2>Temperature and fan speed</h2><div class=\"ds-val\">52 C</div></div>",
+      "css": ".ds-card{background:#1a1a1a;border:1px solid #3a3a3a;border-radius:4px;padding:16px;color:#f2f2f2;font-family:'IBM Plex Sans',system-ui,sans-serif}.ds-card h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid rgba(241,243,244,.09);font-size:14px;font-weight:600}.ds-val{font:500 12px 'IBM Plex Mono',monospace;color:#a8a8a8}"
+    },
+    {
+      "name": "Callout Pin",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Part label tethered to the 3D model.",
+      "html": "<span class=\"ds-pin\"><i class=\"ds-sw\"></i>Orin SoC</span>",
+      "css": ".ds-pin{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:2px;border:1px solid #3a3a3a;background:#1a1a1a;color:#f2f2f2;font:500 12px 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.12)}.ds-sw{width:6px;height:6px;border-radius:50%;background:#76b900}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Annotated Specimen",
+    "overview": "A 3D Orin Nano fills the stage and every label points back at a physical part. The look is corporate and flat, NVIDIA Elements in manner: neutral surfaces, 1px borders, 2px and 4px corners, no blur or glow, one green accent. Two themes, NVIDIA Light and Dark, share the same tokens.",
+    "keyCharacteristics": [
+      "3D stage as hero; HUD, View bar and Controls panel float over it as flat bordered panels.",
+      "Monospace for measured values, IBM Plex Sans for everything else.",
+      "Green means live, the two primary actions, or healthy.",
+      "One level of box only; no card inside a card.",
+      "Plain labels a first-time Jetson owner understands."
+    ],
+    "rules": [
+      {
+        "name": "The Live-Green Rule",
+        "body": "Green marks the live state, the two primary actions and healthy readings, never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "No new hex in component CSS; every color is a --var so both themes keep working.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cyan-Stays-Home Rule",
+        "body": "Cytron cyan appears only in the logo and the footer rule.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-For-Measure Rule",
+        "body": "Sensor numbers, identifiers and paths in mono; spoken phrases in the sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The One-Border Rule",
+        "body": "Elevation is declared once: a border with at most a faint lift, never a border under a wide soft shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use theme custom properties and check both NVIDIA Light and NVIDIA Dark.",
+      "Do set sensor values in IBM Plex Mono at 12px with tabular numerals.",
+      "Do keep radii at 2px, 4px and 12px, and borders at 1px.",
+      "Do write labels in plain language.",
+      "Do pair status color with a text cue."
+    ],
+    "donts": [
+      "Don't add blur, glass, gradients, glow or pulsing decoration.",
+      "Don't nest a bordered card inside a card.",
+      "Don't use green for anything other than live, primary actions or healthy state.",
+      "Don't use Cytron cyan outside the logo and the footer rule.",
+      "Don't uppercase labels, use emoji or use an em-dash in text.",
+      "Don't hard-code a hex in component CSS or fork structure per theme."
+    ]
+  }
+}
