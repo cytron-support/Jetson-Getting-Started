@@ -302,9 +302,10 @@
     position: absolute;
     top: 16px;
     left: 16px;
-    padding: 12px 16px;
+    padding: 16px 20px;
     border-radius: 12px;
-    max-width: min(390px, calc(100% - 32px));
+    width: max-content;
+    max-width: min(440px, calc(100% - 32px));
     z-index: 12;
   }
   .hud-eyebrow-row {
@@ -312,7 +313,7 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 4px;
+    margin-bottom: 12px;
   }
   .hud-eyebrow {
     font-family: 'JetBrains Mono', monospace;
@@ -320,6 +321,7 @@
     font-weight: 500;
     letter-spacing: 0;
     color: var(--nv);
+    width: 100%;
   }
   .conn-badge {
     display: inline-flex;
@@ -358,9 +360,11 @@
   }
   .score-row {
     display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-top: 8px;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-soft);
   }
   .score-num {
     font-size: 38px;
@@ -371,7 +375,7 @@
   .score-meta {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
   }
   #sum {
     font-size: 13px;
@@ -382,6 +386,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--mute);
+    white-space: nowrap;
   }
 
   /* ==========================================================================
@@ -1300,11 +1305,13 @@
   .dsec .cam-strip { gap: 4px; }
 
   /* ---- Compact HUD ---- */
-  .hud-top { top: 12px; left: 12px; padding: 8px 12px 8px; max-width: min(320px, calc(100% - 24px)); }
-  .hud-eyebrow-row { gap: 8px; margin-bottom: 2px; }
+  .hud-top { top: 12px; left: 12px; padding: 12px 16px; max-width: min(340px, calc(100% - 24px)); }
+  .hud-eyebrow-row { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
   .hud-eyebrow { font-size: 11px; letter-spacing: 0.02em; }
-  .hud-top .conn-badge { font-size: 11px; padding: 1px 8px; }
-  .score-row { margin-top: 4px; gap: 8px; align-items: center; }
+  .hud-top .conn-badge { font-size: 11px; padding: 2px 8px; }
+  .score-row { margin-top: 8px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 4px; align-items: center; }
+  .score-meta { display: contents; }
+  #subTelemetry { grid-column: 1 / -1; }
   .score-num { font-size: 26px; }
   #sum { font-size: 12px; }
   #subTelemetry { font-size: 11px; }
@@ -1707,6 +1714,27 @@
     }
   }
 </style>
+<style id="polish">
+  /* One green action; selection is a neutral surface step */
+  #camBtn, #ramBtn { background: var(--card-elev); color: var(--ink); border-color: var(--border); }
+  .dock-pill-btn[aria-pressed="true"], .tbtn[aria-pressed="true"], .cam-btn.active, .seg button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 14%, var(--card-elev));
+    border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  /* Counts and status are quiet text, not boxed chips */
+  .pill-group { gap: 12px; }
+  .badge, .badge.nv, #dStat {
+    background: none; border: 0; padding: 0; border-radius: 0;
+    color: var(--mute); font-size: 12px; font-weight: 400;
+  }
+  /* Readable small text */
+  .dsec-cap, .dock-group-tag, #plist .v, .exp-step { font-size: 12px; }
+  #dTip:empty { display: none; }
+  #dSpec { margin-top: 12px; }
+
+</style>
 </head>
 <body class="theme-dark">
 
@@ -1932,9 +1960,9 @@
   <!-- Diagnosis Report (pushed to top of sidebar when Run Diagnosis completes) -->
   <section class="card" id="rep" hidden>
     <div class="card-header">
-      <h2>Diagnosis Report</h2>
+      <h2>Diagnosis report</h2>
       <div class="pill-group">
-        <span class="badge nv">Latest Scan</span>
+        <span class="badge nv">Latest scan</span>
         <button id="repClose" class="close-x" aria-label="Close diagnosis report"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </div>
@@ -1944,26 +1972,26 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>Hardware Parts &amp; I/O</h2>
-      <span class="badge nv">10 Subsystems</span>
+      <h2>Hardware parts &amp; I/O</h2>
+      <span class="badge nv">10 subsystems</span>
     </div>
     <ul id="plist"></ul>
   </section>
 
   <section class="card" id="inspectorCard">
     <div class="card-header">
-      <h2>Part Inspector</h2>
+      <h2>Part inspector</h2>
       <div class="pill-group">
         <span class="badge" id="dLayer">Ready</span>
         <button id="inspectCollapseBtn" class="collapse-btn" aria-expanded="true">Collapse</button>
       </div>
     </div>
     <div id="inspectorBody">
-      <h3 id="dTitle">Select a Hardware Part</h3>
+      <h3 id="dTitle">Select a part</h3>
       <p id="dVal">—</p>
       <span id="dStat">Standby</span>
-      <p id="dSpec">Click any 3D component, label pin, or color-coded item above to inspect live metrics right here in the sidebar.</p>
-      <p id="dTip">Includes live diagnostics for SoC, LPDDR5 RAM, PWM Fan, NVMe SSD, Power Rails, all 4 USB 3.2 ports, Gigabit Ethernet, DisplayPort, and all 40 GPIO header pins.</p>
+      <p id="dSpec">Select a part in the 3D view or the list to see its live readings</p>
+      <p id="dTip"></p>
       <div id="dExtra"></div>
     </div>
   </section>
@@ -1971,7 +1999,7 @@
   <!-- Graph 1: Temperature & Fan Speed -->
   <section class="card">
     <div class="card-header">
-      <h2>Temperature &amp; Fan Speed</h2>
+      <h2>Temperature &amp; fan speed</h2>
       <div class="pill-group">
         <span class="badge" id="bTemp">--°C</span>
         <span class="badge" id="bFan">--%</span>
@@ -1983,7 +2011,7 @@
   <!-- Graph 2: CPU, GPU & Memory Load -->
   <section class="card">
     <div class="card-header">
-      <h2>CPU, GPU &amp; Memory Load</h2>
+      <h2>CPU, GPU &amp; memory load</h2>
       <div class="pill-group">
         <span class="badge" id="bCpu">CPU --%</span>
         <span class="badge" id="bGpu">GPU --%</span>
@@ -1995,7 +2023,7 @@
   <!-- Graph 3: Per-Core CPU Utilization (6 Bars) -->
   <section class="card">
     <div class="card-header">
-      <h2>Per-Core CPU Utilization</h2>
+      <h2>Per-core CPU utilization</h2>
       <span class="badge" id="bFreq">-- MHz</span>
     </div>
     <div class="ch-sm"><canvas id="c3"></canvas></div>
@@ -2004,7 +2032,7 @@
   <!-- Graph 4: Power Draw & INA3221 Rails -->
   <section class="card">
     <div class="card-header">
-      <h2>Power Draw &amp; INA3221 Rails</h2>
+      <h2>Power draw &amp; INA3221 rails</h2>
       <span class="badge nv" id="bPwr">-- W</span>
     </div>
     <div class="rail-chips">
@@ -2018,7 +2046,7 @@
   <!-- Graph 5: Memory, Swap & Storage Breakdown -->
   <section class="card">
     <div class="card-header">
-      <h2>Memory, Swap &amp; Storage</h2>
+      <h2>Memory, swap &amp; storage</h2>
       <span class="badge" id="bDiskFree">-- GB free</span>
     </div>
     <div class="ch-sm"><canvas id="c5"></canvas></div>
@@ -2027,8 +2055,8 @@
   <!-- Graph 6: Component Health Radar -->
   <section class="card">
     <div class="card-header">
-      <h2>Subsystem Health Radar</h2>
-      <span class="badge">9-Axis</span>
+      <h2>Subsystem health radar</h2>
+      <span class="badge">9 axes</span>
     </div>
     <div class="ch-radar"><canvas id="c6"></canvas></div>
   </section>
@@ -2036,7 +2064,7 @@
   <!-- Device Information & Busiest Processes -->
   <section class="card">
     <div class="card-header">
-      <h2>Device Information</h2>
+      <h2>Device information</h2>
       <span class="badge">L4T</span>
     </div>
     <dl class="kv" id="dev"></dl>
@@ -2044,7 +2072,7 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>Top 5 Busiest Processes</h2>
+      <h2>Busiest processes</h2>
       <span class="badge">CPU / MEM</span>
     </div>
     <div class="proc-list" id="procs"></div>
@@ -3630,7 +3658,7 @@
       cores.forEach((v, idx) => {
         const pct = clamp(Math.round(v), 0, 100);
         const col = pct >= 85 ? "var(--bad)" : pct >= 60 ? "var(--warn)" : "var(--ok)";
-        html += `<div class="bar-item"><div class="bar-label"><span>Core ${idx}</span><span>${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+        html += `<div class="bar-item"><div class="bar-label"><span>Core ${idx + 1}</span><span>${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
       });
       const gpuPct = clamp(Math.round(S.gpu || 0), 0, 100);
       html += `</div><div class="bar-item" style="margin-top:9px"><div class="bar-label"><span>Ampere GPU</span><span>${has(S.gpu) ? gpuPct + "%" : "n/a"}</span></div><div class="bar-track"><div class="bar-fill" style="width:${gpuPct}%;background:var(--nv)"></div></div></div>`;
@@ -3902,7 +3930,7 @@
   const c3 = new Chart($("#c3"), {
     type: "bar",
     data: {
-      labels: ["C0", "C1", "C2", "C3", "C4", "C5"],
+      labels: ["C1", "C2", "C3", "C4", "C5", "C6"],
       datasets: [{
         label: "Core %",
         data: [0, 0, 0, 0, 0, 0],
