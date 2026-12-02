@@ -25,8 +25,8 @@ The request timeout to the model is 120 s.
 | Badge says "Simulated Demo" | The page cannot reach `/api/stats`. Confirm `python app.py` is running and the URL and port are right. |
 | `Port 5000 is in use` | Another program is on the port. Stop it or set `PORT=5001`. |
 | Values show `n/a` | The data source is not present on this system (for example not a Jetson, or missing permissions). |
-| Colours look washed out or too dark | Use the **Exposure** slider and the Theme menu in the dock. |
-| 3D view is slow | Lower the browser window size, turn off Airflow and Wire, or use a desktop browser instead of the Jetson itself. |
+| Colours look washed out or too dark | Use the **Brightness** slider and the Theme menu in the Controls panel. |
+| 3D view is slow | Lower the browser window size, turn off Airflow, or use a desktop browser instead of the Jetson itself. |
 
 ## Stress test
 

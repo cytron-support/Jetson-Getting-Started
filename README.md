@@ -9,27 +9,27 @@ assistant that answers questions using the device's own live data.
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
-![Dashboard in X-Ray mode](docs/images/dashboard-xray.png)
+![Dashboard in Showcase mode](docs/images/dashboard.png)
 
 ## Features
 
 - **Live telemetry**: CPU/GPU load, per-core usage, memory, swap, storage,
   temperatures, fan speed, INA3221 power rails, USB / Ethernet / DisplayPort /
   GPIO state, top processes and device info.
-- **Interactive 3D model** (Three.js): X-Ray, Showcase and Thermal modes, an
-  exploded view, toggleable layers (carrier, SSD, module, heatsink, fan),
-  airflow streamlines, camera presets, seven themes and PNG snapshots. Click a
-  part to inspect it.
+- **Interactive 3D model** (Three.js): Showcase and Thermal modes, an
+  exploded view, airflow streamlines, camera presets, NVIDIA Light and Dark
+  themes and PNG snapshots (**Save image**). Part labels are spaced so they
+  do not overlap. Click a part to inspect it.
 - **Run Diagnosis**: scans every subsystem and the carrier PCB (power rails,
   thermal zones, PCIe links, NVMe, I2C, over-current events, kernel faults)
   and produces one combined report.
 - **Stress test**: CPU (`stress-ng`) and GPU (a small CUDA burn kernel) with a
   temperature cut-off, a time cap, a cooldown and an over-current watchdog.
-- **Clear RAM**: dashboard button that, after a confirmation dialog, unloads
+- **Free memory**: dashboard button that, after a confirmation dialog, unloads
   Ollama models and stops optional tasks (such as camera AI detection) you tick.
 - **Camera control**: a **Start Camera / Stop Camera** toggle that starts or stops
   the camera AI service (`ai_camera.service`) from the dashboard.
-- **Power mode switch**: toggle between MAXN_SUPER and 25W from the dashboard
+- **Power mode switch**: toggle between Max performance (MAXN_SUPER) and 25W from the dashboard
   (needs a one-time sudoers rule, see the dashboard guide).
 - **AI assistant**: chat panel grounded in live telemetry. Runs fully local by
   default (Ollama), or with OpenAI, Claude or the Codex CLI chosen from the panel.
@@ -108,14 +108,15 @@ All settings are environment variables; nothing is required.
 | `STRESS_MAX_SECONDS` | `600` | Hard cap per stress run. |
 | `STRESS_COOLDOWN_SECONDS` | `600` | Wait required between stress runs. |
 | `STRESS_MAX_OC_EVENTS` | `25` | New over-current events tolerated per run. |
-| `OLLAMA_API` | `http://127.0.0.1:11434` | Ollama address used by Clear RAM (`/api/ram`). |
-| `RAM_CLEAR_EXTRA` | empty | Extra stoppable tasks for Clear RAM, `script.py=Label,...`. |
+| `OLLAMA_API` | `http://127.0.0.1:11434` | Ollama address used by Free memory (`/api/ram`). |
+| `RAM_CLEAR_EXTRA` | empty | Extra stoppable tasks for Free memory, `script.py=Label,...`. |
 
 ## Project layout
 
 ```text
 app.py                  Flask app: telemetry, AI backends, PCB diagnosis, stress test
 static/index.html       Whole front end (HTML, CSS, JS, Three.js scene)
+DESIGN.md               Visual design system for the dashboard
 test_app.py             Unit tests
 requirements.txt        Python dependencies
 .github/skills/         Assistant role prompt (jetson-hardware-assistant)
@@ -126,12 +127,14 @@ docs/                   Documentation (see below)
 
 | Document | Contents |
 | --- | --- |
-| [docs/dashboard-guide.md](docs/dashboard-guide.md) | Using the dashboard: panels, 3D controls, diagnosis, stress test, Clear RAM, power mode. |
+| [docs/dashboard-guide.md](docs/dashboard-guide.md) | Using the dashboard: panels, 3D controls, diagnosis, stress test, free memory, power mode. |
 | [docs/architecture.md](docs/architecture.md) | How the app is built and how data flows. |
 | [docs/api.md](docs/api.md) | Every HTTP endpoint with request and response examples. |
 | [docs/ai-chat.md](docs/ai-chat.md) | AI backends, request validation, privacy. |
 | [docs/deployment.md](docs/deployment.md) | Run on boot (systemd), Ollama and memory tuning. |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and fixes. |
+| [docs/security.md](docs/security.md) | Security risks of running this on a Jetson, and a hardening checklist. |
+| [DESIGN.md](DESIGN.md) | Visual design system: colours, type, layout, components and rules for changing the UI. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, tests, conventions. |
 
 ## Tests
@@ -149,6 +152,7 @@ python -m unittest -v
 - Do not commit credentials. Use environment variables or an untracked `.env`.
 - With a cloud backend (`AI_BACKEND=openai`) your questions and telemetry are
   sent to that provider. The default Ollama backend stays on the device.
+- See [docs/security.md](docs/security.md) for the full risk list and a hardening checklist.
 
 ## License
 

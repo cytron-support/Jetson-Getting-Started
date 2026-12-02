@@ -42,8 +42,8 @@ A single file with inline CSS and JavaScript, organised in numbered sections:
 2. Three.js scene, studio lighting and edge outlines.
 3. Procedural canvas textures (PCB, labels).
 4. Hardware model: carrier, NVMe SSD, Orin module (SoC, RAM, heatsink),
-   fan, ports and headers, each registered as a layer for the X-Ray toggles
-   and the explode slider.
+   fan, ports and headers, each registered for the exploded-view slider.
+   Part labels are laid out each frame and pushed apart when they would overlap.
 5. Charts (Chart.js), diagnosis report, Part Inspector, AI chat panel, dock
    controls and stress test UI.
 
@@ -52,8 +52,8 @@ The page polls `/api/stats`. If the API cannot be reached it switches to
 header shows whether data is live or simulated.
 
 Rendering notes: the scene uses linear tone mapping and a dark coloured studio
-environment so colours stay saturated; theme, exposure and finish are
-adjustable from the dock.
+environment so colours stay saturated; theme (NVIDIA Light or Dark), brightness and finish are
+adjustable from the Controls panel.
 
 ## Data flow for an AI question
 
@@ -71,7 +71,7 @@ See [ai-chat.md](ai-chat.md) for the diagrams and backend details.
 
 - **No database, no build step.** State is in memory or the browser.
 - **Read-only by default.** The only actions that change the system are the
-  stress test, Clear RAM, the camera and power-mode toggles, and the AI
+  stress test, Free memory, the camera and power-mode toggles, and the AI
   backends; everything else reads.
 - **Graceful degradation.** Every telemetry source is optional, and the UI has a
   demo mode.

@@ -1,12 +1,13 @@
 # Dashboard guide
 
-![Dashboard overview](images/dashboard-xray.png)
+![Dashboard overview](images/dashboard.png)
 
 ## Header and status
 
 The badge shows whether data is **Live** (from `/api/stats`) or **Simulated
-Demo** (API unreachable). The toolbar toggles overlays: HUD, 3D labels,
-controls, toasts, sidebar, light/dark mode, and **Hide All**.
+Demo** (API unreachable). The HUD at top left shows the Cytron logo, the badge,
+the title and the overall diagnosis score. The **View** bar at top right toggles
+overlays: HUD, part labels, controls, sidebar, light/dark mode, and **Hide All**.
 
 ## Panels
 
@@ -27,20 +28,22 @@ controls, toasts, sidebar, light/dark mode, and **Hide All**.
 
 ## 3D view modes
 
-- **Showcase**: clean presentation. *Cinematic* turntable with gentle explode,
-  *Hero* camera fly-to, *Exposure* slider, *Snapshot* (saves a PNG).
-- **X-Ray**: see through the heatsink. Toggle layers (Carrier, SSD, Module,
-  Heatsink, Fan), set heatsink *Opacity*, and enable *Wire* overlay.
+- **Showcase**: clean presentation, the default. *Auto tour* is a turntable with
+  gentle explode, *Best angle* flies the camera to a hero view, *Brightness*
+  adjusts exposure, *Save image* saves a PNG.
 - **Thermal** (below): colours parts by temperature. *Hottest* flies to the hottest
   subsystem, *Live Values* pins readings to 3D labels, *Legend* shows the scale.
 
 ![Thermal mode](images/thermal.png)
 
-Shared scene controls: **Explode** slider (0 / 50 / 100 %), **Turntable**,
+Shared scene controls: **Exploded view** slider (0 / 50 / 100 %), **Auto-rotate**,
 **Airflow** streamlines, floor **Grid**, camera presets (Iso, Top, Side, Front,
-Rear, Reset), mouse orbit / zoom, theme (NVIDIA Dark, NVIDIA Light, Charcoal Lab, Midnight, Emerald, Liquid Glass, Blueprint CAD)
-and heatsink finish (Titanium,
-Graphite).
+Rear, Reset), mouse orbit / zoom, theme (NVIDIA Dark or NVIDIA Light, also set by the moon/sun button)
+and heatsink finish (Titanium, Graphite), under **Appearance**.
+
+The **Controls** panel at the bottom is open by default; the **Controls** button
+at its right edge collapses it to a single action bar to give the 3D model more
+room.
 
 In demo mode a **Simulate** menu appears to preview fault states: AI inference
 load, overheating, fan stall, memory pressure and disk full.
@@ -56,7 +59,7 @@ written diagnosis of the same snapshot.
 
 ## Stress test
 
-Use the **Stress Test** switch in the dock. Choose the load (CPU, GPU or both)
+Use the **Stress test** switch in the Controls panel. Choose the load (CPU, GPU or both)
 and duration (1, 2, 5 or 10 minutes) first.
 
 Safety limits (configurable, see [README](../README.md#configuration)):
@@ -71,9 +74,9 @@ Safety limits (configurable, see [README](../README.md#configuration)):
 Stop it at any time by switching it off. The server also stops stress workers
 when it exits.
 
-## Clear RAM
+## Free memory
 
-The **Clear RAM** button (beside **Run Diagnosis**) frees memory. Clicking it
+The **Free memory** button (beside **Run Diagnosis**) frees memory. Clicking it
 opens a dialog with the current RAM and swap use and a checkbox for each thing
 that can be freed, with its size:
 
@@ -82,11 +85,11 @@ that can be freed, with its size:
 - **Stop optional tasks**: for example **Camera AI detection**
   (`d4_web_dashboard.py`). The task stops and has to be restarted by hand.
 
-![Clear RAM button in the dock](images/dashboard-clear-ram.png)
+![Free memory button in the Controls panel](images/dashboard-free-memory.png)
 
-![Clear RAM confirmation dialog](images/clear-ram-dialog.png)
+![Free memory confirmation dialog](images/free-memory-dialog.png)
 
-Nothing happens until you press **Clear selected**, which stays disabled while
+Nothing happens until you press **Free selected**, which stays disabled while
 nothing is ticked. Cancel, Esc or a click outside closes the dialog. A toast
 then shows RAM use before and after.
 
@@ -100,10 +103,10 @@ backend (not demo mode).
 
 ## Camera start / stop
 
-The **Start Camera** button (beside **Clear RAM**) is a toggle for the camera AI
+The **Start Camera** button (beside **Free memory**) is a toggle for the camera AI
 detection page (port 5001, the `ai_camera.service` user unit). It reads
 **Start Camera** when the camera is off and **Stop Camera** when it is running,
-and checks the real state every 8 seconds, so it stays correct if Clear RAM or
+and checks the real state every 8 seconds, so it stays correct if Free memory or
 something else stops the camera. It needs the live backend (not demo mode).
 
 The **GPIO** part in the Part Inspector lists all 40 pins; the list keeps its
@@ -111,7 +114,7 @@ scroll position while the dashboard refreshes.
 
 ## Power mode (overclock) switch
 
-The switch beside **Clear RAM** toggles between **MAXN_SUPER** (overclock, red
+The **Max performance** switch beside **Free memory** toggles between **MAXN_SUPER** (overclock, red
 when on) and the normal **25W** mode. It shows the board's real mode and
 refreshes every 15 seconds. Every switch asks for confirmation first, and going
 up to MAXN_SUPER warns that it raises power draw and can worsen over-current
