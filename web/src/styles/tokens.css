@@ -1,0 +1,170 @@
+/*
+ * Design tokens for Jetson Getting Started (see DESIGN.md).
+ * Dark is the default theme; set data-theme="light" on <html> for NVIDIA Light.
+ * Component CSS must only use these custom properties (the Token-Only Rule).
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand */
+  --nv-green: #76b900;
+  --nv-green-bright: #8ed000;
+  --nv-green-deep: #4b7800;
+  --on-nv: #0b1400;
+  --accent: var(--nv-green-bright);
+  --cytron: #35b8ec;
+
+  /* Focus and signal */
+  --focus: var(--accent); /* green, bright in dark and deep in light */
+  --signal: #3fb8f5;
+
+  /* Status */
+  --ok: #76b900;
+  --warn: #f5a524;
+  --bad: #f25c5c;
+
+  /* Text */
+  --ink: #f2f2f2;
+  --mute: #a8a8a8;
+
+  /* Page surfaces (DESIGN.md) */
+  --canvas: #0d0d0d;
+  --stage: #101010;
+  --sidebar: #121212;
+  --card: #1a1a1a;
+  --card-raised: #242424;
+  --border: #3a3a3a;
+  --rule: rgb(255 255 255 / 0.09);
+
+  /* App shell surfaces (NVIDIA App style) */
+  --frame: #121212;
+  --head: #262626;
+  --body: #1b1b1b;
+  --tile: #262626;
+  --line: #333333;
+  --tab-ink: #c4c4c4;
+  --hover: rgb(255 255 255 / 0.06);
+  --field: #303030; /* select and input fill, one step above a tile */
+  --dialog: #333333;
+
+  /* Switch: a bright knob on a darker track, as in the NVIDIA App */
+  --switch-off-track: #4d4d4d;
+  --switch-off-knob: #b8b8b8;
+  --switch-on-track: #4b7800;
+  --switch-on-knob: #8ed000;
+  --switch-danger-track: #7a3030;
+  --switch-danger-knob: #f25c5c;
+
+  /* Charts */
+  --chart-grid: rgb(255 255 255 / 0.1);
+  --chart-tick: #a8a8a8;
+  --series-1: #76b900; /* CPU, power */
+  --series-2: #3fb8f5; /* GPU */
+  --series-3: #b48cff; /* memory */
+  --series-4: #f5a524; /* temperature */
+  --series-5: #f25c5c; /* second temperature */
+
+  /* Elevation */
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.1);
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --accent: var(--nv-green-deep);
+  --cytron: #0a7fb0;
+
+  --signal: #0a6ebd;
+
+  --warn: #b36b00;
+  --bad: #c62828;
+
+  --ink: #1a1a1a;
+  --mute: #555555;
+
+  --canvas: #f0f0f0;
+  --stage: #f2f2f2;
+  --sidebar: #f7f7f7;
+  --card: #ffffff;
+  --card-raised: #f3f5f6;
+  --border: #c4c4c4;
+  --rule: rgb(0 0 0 / 0.1);
+
+  --frame: #f7f7f7;
+  --head: #ebebeb;
+  --body: #f2f2f2;
+  --tile: #ffffff;
+  --line: #d4d4d4;
+  --tab-ink: #4a4a4a;
+  --hover: rgb(0 0 0 / 0.05);
+  --field: #eeeeee;
+  --dialog: #ffffff;
+
+  --switch-off-track: #c4c4c4;
+  --switch-off-knob: #ffffff;
+  --switch-on-track: #a9d35e;
+  --switch-on-knob: #4b7800;
+  --switch-danger-track: #efb4b4;
+  --switch-danger-knob: #c62828;
+
+  --chart-grid: rgb(0 0 0 / 0.1);
+  --chart-tick: #555555;
+  --series-1: #4b7800;
+  --series-2: #0a6ebd;
+  --series-3: #7a4fd0;
+  --series-4: #b36b00;
+  --series-5: #c62828;
+}
+
+/* Theme-independent tokens */
+:root {
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* 12px is the smallest text anywhere. Inter has a tall x-height, so these sizes read like one step
+     larger in IBM Plex; going bigger made the pages feel oversized. */
+  --fs-caption: 12px;
+  --fs-label: 12px;
+  --fs-data: 12px;
+  --fs-body: 13px;
+  --lh-body: 1.45;
+  --fs-heading: 14px;
+  --fs-chat: 14px;
+  --fs-subhead: 15px;
+  --fs-title: 18px;
+  /* Big numbers and names, largest last */
+  --fs-name: 22px; /* the board's name on My Jetson */
+  --fs-reading: 24px; /* readings in the Home strip */
+  --fs-score: 26px;
+  --fs-feature: 28px; /* Home health score, Docs source titles */
+  --fs-stat: 34px; /* System statistics tiles, Diagnose score ring */
+  --fs-display: 36px;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Radii */
+  --radius-control: 2px;
+  --radius-panel: 4px;
+  --radius-bubble: 12px;
+
+  /* Spacing (4px scale) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+
+  /* Shell */
+  --rail-w: 96px;
+  --titlebar-h: 40px;
+
+  /* Borders */
+  --border-width: 1px;
+  --focus-width: 2px;
+}

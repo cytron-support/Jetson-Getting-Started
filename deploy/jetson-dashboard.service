@@ -1,0 +1,21 @@
+# systemd unit for the dashboard. Installed by deploy/install.sh, which fills in
+# __USER__ and __APP_DIR__. Runs as your normal user, never as root.
+[Unit]
+Description=Jetson Getting Started dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=-/etc/default/jetson-dashboard
+ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/app.py
+Restart=on-failure
+RestartSec=3
+# Stress workers are in their own process groups; stop them with the service.
+KillMode=mixed
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

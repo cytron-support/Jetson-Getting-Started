@@ -1,3 +1,4 @@
+# Python
 .env
 .venv/
 venv/
@@ -5,5 +6,14 @@ __pycache__/
 *.py[cod]
 *.log
 .pytest_cache/
-static/index.html.bak
-static/index
+.ruff_cache/
+
+# Web front end (web/). The build in static/app/ is committed on purpose:
+# the Jetson serves it as is and does not need Node.
+web/node_modules/
+web/coverage/
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/

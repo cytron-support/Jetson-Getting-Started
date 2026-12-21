@@ -1,61 +1,107 @@
 # Security
 
-This page lists the security risks of running the dashboard on a Jetson, and
-especially on many of them. It is based on a read of `app.py`, the README and
-the files in `deploy/`; it has not been through a penetration test.
+The dashboard is made for a Jetson on your desk or your own network. Anyone who can reach it
+can see the readings; only the Jetson's own browser, or a browser with the dashboard token, can
+change anything. It has no user accounts and no HTTPS of its own.
 
-The short version: **the dashboard has no login and listens on every network
-interface.** Treat any network that can reach it as fully trusted, or put
-access control in front of it.
+## How a request is checked
 
-## Risks
+```mermaid
+flowchart TD
+    R[Request] --> H{Host header names<br/>this Jetson?}
+    H -- No --> H1[400 Unknown host]
+    H -- Yes --> M{Changes something?<br/>POST, DELETE, or a<br/>protected download}
+    M -- No --> OK[Answered]
+    M -- Yes --> O{Origin is another site?}
+    O -- Yes --> O1[403 Cross-origin]
+    O -- No --> L{From the Jetson itself<br/>and not via a proxy?}
+    L -- Yes --> OK
+    L -- No --> T{Valid X-Dashboard-Token?}
+    T -- Yes --> OK
+    T -- No --> T1[401 Needs the token]
+```
 
-### High
+1. **Allowed hosts**, on every request. The address in the browser must be this Jetson:
+   `localhost`, its host name, `<name>.local`, one of its IP addresses, or a name in
+   `ALLOWED_HOSTS`. This blocks DNS rebinding, where a web page on another site points its own
+   domain at your Jetson.
+2. **Same origin**, on requests that change something. A request sent by another website
+   through your browser is refused.
+3. **Token**, on requests that change something. Requests from the Jetson's own browser
+   (loopback, and not forwarded by nginx) are trusted. Others must send the token in the
+   `X-Dashboard-Token` header; the dashboard does this for you once you have entered it.
 
-| Risk | Detail |
+## The dashboard token
+
+- Made on first start: 24 random characters, saved in `~/.config/jetson-dashboard/token`
+  (mode 0600). Or set your own with `DASHBOARD_TOKEN` in `/etc/default/jetson-dashboard`.
+- See it: `cat ~/.config/jetson-dashboard/token` on the Jetson, or **Settings > Access** in the
+  Jetson's own browser. It is also printed when you run `app.py` in a terminal.
+- Each browser stores it after you enter it once.
+- **Make a new token** (Settings > Access) replaces it at once; every other device must enter
+  the new one. Do this if the token may have leaked.
+- To require it on the Jetson too, set `TRUST_LOOPBACK=0`.
+
+## The root helper
+
+The dashboard runs as your normal user, never as root. Settings that need root go through one
+script, `/usr/local/sbin/jetson-dashboard-helper`, installed by `install.sh --admin`.
+
+```mermaid
+flowchart LR
+    D[Dashboard<br/>your user] -- "sudo -n helper, fixed command" --> S{sudoers rule:<br/>exact commands only}
+    S -- allowed --> H[Helper, root:<br/>checks every argument again]
+    S -- anything else --> X[Refused: password needed]
+    H --> A[nvpmodel, jetson_clocks,<br/>nvfancontrol, swap, systemctl,<br/>hostnamectl, dmesg]
+```
+
+The sudoers rule (`/etc/sudoers.d/jetson-dashboard-helper`) lets your user run only these, with
+no password:
+
+| Command | Limits |
 | --- | --- |
-| No authentication, bound to `0.0.0.0` | Anyone who can reach port 5000 (or port 80 through the nginx config) can use every endpoint: run the stress test, start or stop the camera service, switch the power mode, run Free memory, and read telemetry (hostname, processes, USB, network, GPIO, kernel logs). |
-| Cross-origin check is not access control | `_same_origin()` rejects only requests whose `Origin` header names another site. Requests with no `Origin` header (`curl`, scripts, other devices) pass. It protects against other websites driving your browser, nothing more. |
-| Fleet-wide exposure | Identical, unauthenticated installs mean one compromised device on the LAN can scan for port 5000 and control every Jetson. |
+| `power <id>` | Only IDs listed in `/etc/nvpmodel.conf` |
+| `clocks on` / `off` | `jetson_clocks`, and restoring the clocks it saved |
+| `fan <profile>` | Only profiles in `/etc/nvfancontrol.conf` |
+| `swapfile 0/2/4/8/16` | Only `/swapfile`; needs the size plus 5 GB free |
+| `boot desktop` / `headless` | Default systemd target |
+| `service enable/disable/restart` | Only `ollama`, `docker`, `ssh`; SSH cannot be restarted |
+| `hostname <name>` | Lowercase letters, digits and hyphens |
+| `system reboot` / `shutdown` / `restart-dashboard` | |
+| `dmesg` | Last 400 kernel log lines, for the diagnostic bundle |
 
-### Medium
+Without `--admin` there is no sudoers rule at all, and the Settings page is read-only. Remove
+the helper and its rule with `sudo deploy/install.sh --uninstall`.
 
-| Risk | Detail |
-| --- | --- |
-| Stored cloud API keys | Keys are saved as plain JSON in `~/.config/macmini/ai_keys.json` (mode 0600). Anyone with access as that user, or a copy of the file, gets the key. Reusing one key on every device makes a single stolen device expose all of them. |
-| Unauthenticated key and sign-in endpoints | Anyone on the LAN can spend your key's quota through `/api/chat`, overwrite or delete keys through `/api/ai/key`, and start, cancel or sign out the Codex sign-in. |
-| Sudoers rule for `nvpmodel` | `deploy/macmini-nvpmodel.sudoers` lets the dashboard user run exactly `nvpmodel -m 1` and `-m 2` as root without a password. It is tightly scoped, but anything running as that user can change the power mode. Do not widen it. |
-| Telemetry sent to cloud AI | With OpenAI, Claude or Codex selected, questions and live system data (hostnames, process names, IPs, kernel log lines) leave the device. The local Ollama default stays on the device. |
-| Remote Ollama server | Ollama has no authentication. With `OLLAMA_HOST=0.0.0.0`, anyone on the network can use that server's GPU and models. |
-| Plain HTTP | Nothing is encrypted, including keys typed into the dashboard and chat contents. Anyone sniffing the network can read them. |
+## What else is protected
 
-### Lower
+- **API keys** are kept in a 0600 file, never sent to a browser (only the last four
+  characters), and never put in the diagnostic bundle.
+- **Free memory** only stops processes of your own user that match a known task, and never the
+  dashboard or anything above it.
+- **The assistant** is read-only: it can look things up and suggest an action, never run one.
+- **Input** is checked on the server: every number has a range, every name a pattern.
+- **Every command** the dashboard runs has a time limit.
 
-| Risk | Detail |
-| --- | --- |
-| No rate limiting | `/api/chat` and the stress test can be called repeatedly to load the board. The stress test is bounded by temperature, time, cooldown and over-current limits. |
-| Logs | `app.log` can contain telemetry and error details. |
-| Flask debug mode | It is off (`debug=False`). Keep it off: the Flask debugger allows remote code execution. |
+## What is not protected
 
-## Hardening checklist
+- **No HTTPS**. On the network, the token and readings travel unencrypted. Someone who can
+  watch your network can read them.
+- **Readings are public** to anyone who can reach the port: host name, IP addresses, running
+  processes, log lines.
+- **No login and no rate limit.** The token is the only gate for controls.
+- **Anything running as your user** on the Jetson can read the token and API keys.
 
-1. **Bind to localhost.** Run Flask on `127.0.0.1` and expose it only through a
-   reverse proxy. The shipped `deploy/macmini-nginx.conf` proxies to Flask but
-   adds **no authentication or TLS**; add `auth_basic` and a certificate.
-2. **Restrict the network.** Use a firewall rule or VLAN so only your admin
-   machine can reach port 80 or 5000.
-3. **Keep cloud keys off the devices.** Use the local Ollama default, or a
-   remote Ollama server on a restricted network.
-4. **If you must use cloud keys,** give each device its own key with a spend
-   limit, so one stolen device does not expose the others.
-5. **Skip the sudoers rule** on devices that do not need power-mode switching.
-6. **Protect a remote Ollama server** with a firewall rule that allows only the
-   Jetsons, or an authenticating proxy.
-7. **Do not commit credentials.** Use environment variables or an untracked
-   `.env`.
+## Recommendations
 
-## Not implemented
-
-The app has no built-in access check. A token in a request header, verified on
-every endpoint, would close the biggest gap without needing a proxy. Until
-then, use the checklist above.
+- Keep the dashboard on a network you trust. Do not forward its port from your router to the
+  internet.
+- For remote access, use a VPN (WireGuard, Tailscale) or an SSH tunnel:
+  `ssh -L 5000:127.0.0.1:5000 <user>@<jetson>`, then open `http://localhost:5000`. Through a
+  tunnel the dashboard sees a request from the Jetson itself, so no token is asked: SSH has
+  already checked who you are.
+- To use it only on the Jetson, set `HOST=127.0.0.1` (without nginx).
+- Make a new token if a device that had it is lost or given away.
+- Install `--admin` only if you want the Settings page to change the system.
+- Use a firewall if the Jetson is on a shared network, for example
+  `sudo ufw allow from 192.168.1.0/24 to any port 5000`.

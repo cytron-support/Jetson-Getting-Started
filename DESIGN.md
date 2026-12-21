@@ -1,119 +1,106 @@
 ---
 name: Jetson Getting Started
-description: A flat, corporate NVIDIA-style dashboard where a 3D board model and live telemetry explain the Jetson Orin Nano to newcomers, with Cytron branding in the header and footer.
+description: A flat dashboard in the style of the NVIDIA App, where a 3D model of the Jetson Orin Nano kit and its live readings explain the board to newcomers. Cytron mark in the title bar.
 colors:
   nv-green: "#76b900"
   nv-green-bright: "#8ed000"
   nv-green-deep: "#4b7800"
   on-nv: "#0b1400"
-  focus-blue: "#2f8fe0"
-  signal-blue: "#3fb8f5"
-  signal-blue-light: "#0a6ebd"
   ok: "#76b900"
-  warn: "#f5a524"
-  bad: "#f25c5c"
+  warn-dark: "#f5a524"
+  warn-light: "#b36b00"
+  bad-dark: "#f25c5c"
   bad-light: "#c62828"
-  ink-light: "#1a1a1a"
-  ink-dark: "#f2f2f2"
-  mute-light: "#555555"
-  mute-dark: "#a8a8a8"
-  canvas-light: "#f0f0f0"
-  canvas-dark: "#0d0d0d"
-  sidebar-light: "#f7f7f7"
-  sidebar-dark: "#121212"
-  stage-light: "#f2f2f2"
-  stage-dark: "#101010"
-  card-light: "#ffffff"
-  card-dark: "#1a1a1a"
-  card-raised-dark: "#242424"
-  border-light: "#c4c4c4"
-  border-dark: "#3a3a3a"
-  cytron-light: "#0a7fb0"
+  signal-dark: "#3fb8f5"
+  signal-light: "#0a6ebd"
   cytron-dark: "#35b8ec"
-  dormant-slate-600: "#475569"
-  dormant-slate-500: "#64748b"
-  dormant-slate-400: "#94a3b8"
-  dormant-slate-200: "#e2e8f0"
-  dormant-slate-800: "#1e293b"
-  dormant-slate-900: "#0f172a"
-  dormant-gray-900: "#111827"
-  dormant-sky-600: "#0284c7"
-  dormant-sky-400: "#38bdf8"
-  dormant-teal-500: "#14b8a6"
-  dormant-green-500: "#22c55e"
-  dormant-green-700: "#0b875b"
-  dormant-lime-600: "#65a30d"
-  dormant-lime-500: "#84cc16"
-  dormant-violet-600: "#7c3aed"
-  dormant-purple-500: "#a855f7"
-  dormant-pink-500: "#ec4899"
-  dormant-red-500: "#ef4444"
-  dormant-orange-600: "#ea580c"
-  dormant-amber-600: "#d97706"
-  dormant-amber-500: "#f59e0b"
-  dormant-emerald-deep: "#12291a"
-  dormant-midnight-deep: "#131c33"
-  dormant-charcoal-deep: "#212832"
-  dormant-charcoal: "#2d3642"
-  dormant-glass-mint: "#cdeee3"
-  dormant-glass-sky: "#cfe3ff"
-  dormant-glass-lilac: "#e6d9ff"
-  dormant-stage-edge: "#e6e6e6"
-  dormant-on-nv-deep: "#152400"
+  cytron-light: "#0a7fb0"
+  ink-dark: "#f2f2f2"
+  ink-light: "#1a1a1a"
+  mute-dark: "#a8a8a8"
+  mute-light: "#555555"
+  frame-dark: "#121212"
+  frame-light: "#f7f7f7"
+  body-dark: "#1b1b1b"
+  body-light: "#f2f2f2"
+  head-dark: "#262626"
+  head-light: "#ebebeb"
+  tile-dark: "#262626"
+  tile-light: "#ffffff"
+  field-dark: "#303030"
+  field-light: "#eeeeee"
+  dialog-dark: "#333333"
+  dialog-light: "#ffffff"
+  line-dark: "#333333"
+  line-light: "#d4d4d4"
+  border-dark: "#3a3a3a"
+  border-light: "#c4c4c4"
+  canvas-dark: "#0d0d0d"
+  canvas-light: "#f0f0f0"
+  stage-dark: "#101010"
+  stage-light: "#f2f2f2"
+  series-memory-dark: "#b48cff"
+  series-memory-light: "#7a4fd0"
 typography:
   body:
-    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, sans-serif"
+    fontFamily: "Inter, system-ui, -apple-system, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.45
-  hud-title:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
-    fontSize: "18px"
-    fontWeight: 600
-  title:
-    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, sans-serif"
-    fontSize: "18px"
+  label:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "12px"
     fontWeight: 500
-  subhead:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
-    fontSize: "16px"
-    fontWeight: 600
-  chat:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
   heading:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
-  label:
-    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, sans-serif"
-    fontSize: "12px"
+  chat:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+  subhead:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+  title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+  name:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "22px"
     fontWeight: 500
-  data:
-    fontFamily: "'IBM Plex Mono', monospace"
-    fontSize: "12px"
+  reading:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "24px"
     fontWeight: 500
-    letterSpacing: "0"
   score:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "26px"
     fontWeight: 600
+  feature:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+  stat:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 400
   display:
-    fontFamily: "'IBM Plex Sans', system-ui, -apple-system, sans-serif"
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "36px"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "-0.02em"
-  stage-label:
-    fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
-    fontSize: "26px"
-    fontWeight: 600
+  code:
+    fontFamily: "'IBM Plex Mono', ui-monospace, monospace"
+    fontSize: "12px"
+    fontWeight: 400
 rounded:
   control: "2px"
   panel: "4px"
   bubble: "12px"
-  dormant-lg: "16px"
+  pill: "999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -122,168 +109,196 @@ spacing:
   xl: "20px"
 components:
   button-primary:
-    backgroundColor: "{colors.nv-green-bright}"
+    backgroundColor: "{colors.nv-green}"
     textColor: "{colors.on-nv}"
-    typography: "{typography.label}"
+    typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "8px 16px"
+    padding: "0 20px"
+    height: "40px"
   button-primary-hover:
     backgroundColor: "{colors.nv-green-bright}"
     textColor: "{colors.on-nv}"
-  toolbar-button:
-    backgroundColor: "{colors.card-dark}"
-    textColor: "{colors.mute-dark}"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-dark}"
+    borderColor: "{colors.border-dark}"
     rounded: "{rounded.control}"
-    padding: "3px 6px"
-  card:
-    backgroundColor: "{colors.card-dark}"
+    padding: "0 20px"
+    height: "40px"
+  tile:
+    backgroundColor: "{colors.tile-dark}"
     textColor: "{colors.ink-dark}"
     rounded: "{rounded.panel}"
     padding: "16px"
-  status-badge:
-    backgroundColor: "{colors.card-dark}"
+  field:
+    backgroundColor: "{colors.field-dark}"
     textColor: "{colors.ink-dark}"
-    typography: "{typography.data}"
+    rounded: "{rounded.control}"
+    height: "40px"
+  status-badge:
+    backgroundColor: "{colors.tile-dark}"
+    textColor: "{colors.ink-dark}"
+    typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "4px 8px"
 ---
 
 # Design System: Jetson Getting Started
 
+The values above mirror `web/src/styles/tokens.css`, which is the source of truth. Component
+CSS uses only its custom properties, so both themes keep working.
+
+![NVIDIA Light theme](docs/images/home-light.png)
+
 ## Overview
 
-**Creative North Star: "The Annotated Specimen"**
+**North star: "The annotated board."** A 3D Jetson Orin Nano kit is the subject; every reading,
+label and status dot points back at a physical part a newcomer can see. The shell around it
+follows the NVIDIA App for Windows: a dark title bar, a left icon rail, a header band per page,
+green-underlined tabs and flat tiles.
 
-A 3D Orin Nano fills the stage, and every label, badge and pin points back at a physical part. Telemetry is the annotation, the board is the subject. The sidebar is the field notebook beside it: stacked cards of readings, a diagnosis report, the AI assistant.
+**Key characteristics**
 
-The look is corporate and flat, in the manner of NVIDIA Elements: neutral graphite and white surfaces, 1px borders, 2px and 4px corners, no blur, no gradients, no glow. One accent, NVIDIA green, marks the live state and the two primary actions. Two themes ship, NVIDIA Light and NVIDIA Dark, both driven by the same tokens. Newcomers should read state at a glance in plain language, without learning a vocabulary of chrome.
+- The 3D stage is the hero on Home; the reading strip, parts panel and view bar float over it
+  as flat panels, and the board is framed into the space they leave free.
+- One accent, NVIDIA green, for live state, selection, health and the main action.
+- Inter for everything a person reads, readings included. Mono only for real code.
+- One level of box: a tile holds rows and buttons, never another bordered card.
+- Plain labels a first-time Jetson owner understands.
 
-**Key Characteristics:**
-- The 3D stage is the hero; the HUD, View bar and Controls panel float over it as flat bordered panels.
-- Monospace for measured values, IBM Plex Sans for everything a person would say aloud.
-- Green means live, selected-as-action, or healthy. Amber and red mean warn and fault.
-- One level of box only: a panel or card holds buttons and rows, never a second bordered card.
-- Plain labels ("Part labels", "Free memory", "Max performance", "Save image").
-- Theme-driven: every color is a CSS custom property on `body.theme-*`.
+## Principles
+
+- **Explain the hardware.** Every reading connects to a part on the 3D board.
+- **Safe by default.** Anything that changes the board asks first and says what will happen.
+- **Plain language.** Sentence case, short labels, no jargon without an explanation, no emoji,
+  no em dashes.
+- **Honest.** Missing readings say `n/a`; simulated data says so in the title bar.
+- **Flat.** No gradients, blur, glow or decorative shadows.
+
+## Themes
+
+**NVIDIA Dark** (default) and **NVIDIA Light**, set with `data-theme` on `<html>`. "Same as
+device" follows the system. Both are driven by the same tokens; check every change in both.
 
 ## Colors
 
-A near-neutral graphite and white palette with one electric green, one cool blue for focus, and a cyan reserved for Cytron.
+| Role | Token | Dark | Light | Use |
+| --- | --- | --- | --- | --- |
+| Accent | `--accent` | `#8ed000` | `#4b7800` | Live state, selected tab, focus ring, links |
+| NVIDIA green | `--nv-green` | `#76b900` | `#76b900` | Primary button fill (hover `--nv-green-bright`) |
+| Text on green | `--on-nv` | `#0b1400` | `#0b1400` | Labels on green |
+| Healthy | `--ok` | `#76b900` | `#76b900` | Status dots, good scores |
+| Warning | `--warn` | `#f5a524` | `#b36b00` | Warnings, the demo badge |
+| Critical | `--bad` | `#f25c5c` | `#c62828` | Faults, danger switches |
+| Signal | `--signal` | `#3fb8f5` | `#0a6ebd` | Information, GPU series |
+| Cytron | `--cytron` | `#35b8ec` | `#0a7fb0` | The Cytron mark only |
+| Text | `--ink`, `--mute` | `#f2f2f2`, `#a8a8a8` | `#1a1a1a`, `#555555` | Primary, secondary text |
 
-### Primary
-- **Jetson Green** (#76b900, bright #8ed000 in dark, deep #4b7800 as text on light): the Run Diagnosis and AI Assistant buttons, live badge dots, the diagnosis report border, slider thumbs. Text on green is always `on-nv` (#0b1400).
+**Shell surfaces** (dark / light): `--frame` title bar and rail `#121212` / `#f7f7f7`;
+`--body` page `#1b1b1b` / `#f2f2f2`; `--head` header band `#262626` / `#ebebeb`; `--tile`
+`#262626` / `#ffffff`; `--field` inputs `#303030` / `#eeeeee`; `--dialog` `#333333` /
+`#ffffff`. Lines: `--line`, `--border`, `--rule`. 3D backdrop: `--stage`.
 
-### Secondary
-- **Focus Blue** (#2f8fe0): the 2px focus ring on every interactive control.
-- **Signal Blue** (#3fb8f5 dark / #0a6ebd light): chart accent and informational pills.
+**Chart series**: `--series-1` green (CPU, power), `--series-2` blue (GPU), `--series-3` purple
+(memory), `--series-4` amber (temperature), `--series-5` red (second temperature). The thermal
+ramp on the 3D board is data colour and sits outside this palette.
 
-### Tertiary (status)
-- **Caution Amber** (#f5a524 dark / #b36b00 light): warnings, the DEMO badge dot.
-- **Fault Red** (#f25c5c dark / #c62828 light): errors, thermal or power faults.
+**Named rules**
 
-### Neutral
-- **Canvas** (#0d0d0d dark / #f0f0f0 light) and **Stage** (#101010 / #f2f2f2): page and 3D backdrop, flat.
-- **Sidebar** (#121212 / #f7f7f7), **Panel** (#1a1a1a / #ffffff), **Panel Raised** (#242424 / #f3f5f6).
-- **Hairline** (#3a3a3a / #c4c4c4): borders; a softer 9-10% alpha rule divides content inside a card.
-- **Ink** (#f2f2f2 / #1a1a1a) and **Mute** (#a8a8a8 / #555555): primary and secondary text, both above 4.5:1 on their panels.
-
-### Cytron
-- **Cytron Cyan** (#0a7fb0 on light, #35b8ec on dark): the logo and the one footer rule. Nothing else.
-
-### Dormant theme colors
-The Charcoal, Midnight, Emerald, Liquid Glass and Blueprint themes are no longer selectable. Their styles remain in the file and their literal colors are listed above as `dormant-*` so they are documented, not drift.
-
-### Named Rules
-**The Live-Green Rule.** Green marks the live state, the two primary actions, and healthy readings. It is never decoration.
-
-**The Token-Only Rule.** No new hex in component CSS. Every color comes from a `--var` so both themes keep working.
-
-**The Cyan-Stays-Home Rule.** Cytron cyan appears only in the logo and the footer rule.
+- **The Live-Green Rule.** Green means live, selected, healthy, or the main action. Never
+  decoration.
+- **The Token-Only Rule.** No literal colour, size or radius in component CSS; add a token.
+- **The Cyan-Stays-Home Rule.** Cytron cyan appears only in the Cytron mark.
 
 ## Typography
 
-**Sans:** IBM Plex Sans (with system-ui)
-**Mono:** IBM Plex Mono (with monospace)
+- **Inter** for all interface text and readings. NVIDIA Sans is not licensed for this project;
+  Inter is the closest free match (similar width, single-storey g, plain 1). Its tall x-height
+  is why body text is 13 px: larger made the pages feel oversized.
+- **IBM Plex Mono** only for real code: commands, file paths, the token.
+- Fonts are bundled through `@fontsource`; nothing loads from the internet.
+- **Tabular digits** only on live readings that change in place (Inter widens hyphens with
+  them).
 
-**Character:** A plain industrial sans for explanation, paired with a mono for anything measured. Tabular numerals are on globally so values don't jitter as they update.
+| Token | Size | Use |
+| --- | --- | --- |
+| `--fs-caption`, `--fs-label`, `--fs-data` | 12 px | Captions, labels, small readings. Nothing is smaller. |
+| `--fs-body` | 13 px | Body text, line height 1.45 |
+| `--fs-heading`, `--fs-chat` | 14 px | Section headings, assistant messages |
+| `--fs-subhead` | 15 px | Sub-headings |
+| `--fs-title` | 18 px | Titles in tiles |
+| `--fs-name` | 22 px | The board's name on My Jetson |
+| `--fs-reading` | 24 px | Readings in the Home strip |
+| `--fs-score` | 26 px | Scores |
+| `--fs-feature` | 28 px | Home health score, Docs source titles |
+| `--fs-stat` | 34 px | System statistics tiles, Diagnose score ring |
+| `--fs-display` | 36 px | Largest display number |
 
-### Hierarchy
-- **HUD title** (600, 18px): "Jetson Orin Nano Diagnosis".
-- **Score** (600, 26px in the HUD, 36px elsewhere): the diagnosis score.
-- **Subhead** (600, 16px): dialog titles and the part inspector name.
-- **Heading** (600, 14px): sidebar card titles.
-- **Body** (400, 13px): summaries, chat, report prose; chat bubbles 15px.
-- **Label** (500, 12px): buttons, toggles, row captions.
-- **Data** (IBM Plex Mono 500, 12px): readings, badges, ticks. Sentence case, no tracking.
-
-12px is the floor everywhere except the Controls panel, which is scaled to 90% and renders about 10.8px.
-
-### Named Rules
-**The Mono-For-Measure Rule.** A sensor number, identifier or path is set in mono. A phrase a person would say is set in the sans.
+Weights 400, 500, 600 only.
 
 ## Layout
 
-A two-column viewport grid: a fluid 3D stage and a fixed 425px sidebar (collapsible with the Sidebar toggle). The page does not scroll on desktop; the sidebar does. Three flat panels float over the stage: the HUD at top-left (280px wide, 14px from the edges), the View bar at top-right, and the Controls panel at bottom-center (90% scale, open by default, up to 960px wide).
+- **Title bar** (40 px, `--titlebar-h`): Cytron mark, app name, status badge, assistant
+  toggle, theme toggle.
+- **Rail** (96 px, `--rail-w`): Home, System, Diagnose, Docs, Settings, About, each an icon over
+  a label; the current page has a green bar.
+- **Page**: header band with the title and main actions, green-underlined tabs where the page
+  has sections, then tiles on the page body.
+- **Assistant**: a sidebar on the right, opened from the title bar.
+- Spacing on a 4 px scale: `--space-xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 20.
+- Breakpoints: 1100 px (statistics tiles go to two columns), 820 px and 760 px (narrow layouts).
 
-The HUD holds only the Cytron logo, the Live badge, the title and the score with its summary. The View bar holds HUD, Part labels, Controls, Sidebar, the theme toggle and Hide All.
+## Elevation and shape
 
-Spacing is a 4px scale (4 / 8 / 12 / 16 / 20), 16px between sidebar cards, 16px card padding, 72px bottom padding so the AI Assistant button never covers content. Below 980px the layout becomes one column (stage 74vh, sidebar beneath); at 600px and below the stage rises to 92vh, the HUD compacts, and the Controls panel is height-capped and scrolls.
-
-### Controls panel
-Two view modes only, Showcase and Thermal. Rows (Showcase or Thermal tools, Scene, Camera, Appearance, Stress) are separated by spacing and a small caption, not by boxes.
-
-## Elevation & Depth
-
-Flat. Depth comes from tonal steps (canvas, sidebar, panel, raised) and a single 1px border. Floating panels add one faint shadow only so they read over the 3D scene. There is no backdrop blur and no stacked shadow.
-
-### Shadow Vocabulary
-- **Panel lift** (`box-shadow: 0 1px 2px rgba(0,0,0,0.10)`): HUD, View bar, Controls panel, part labels.
-- **Dialog scrim** (`rgba(0,0,0,0.5)`): behind confirm dialogs, which sit above the assistant window.
-
-### Named Rules
-**The One-Border Rule.** Elevation is declared once: a border, with at most the faint panel lift. Never a border under a wide soft shadow.
-
-## Shapes
-
-Small and square. 2px for buttons, selects, toggles, badges and part labels. 4px for panels, cards and dialogs. 12px only for chat bubbles. 1px borders everywhere; unpressed View toggles use a dashed border to read as "off".
+- Flat. Elevation is a 1 px border and at most `--shadow-lift` (`0 1px 2px` at 10 %). The
+  assistant's pop-up menus are the one exception, with a deeper shadow so they read above the
+  chat.
+- Corners: `--radius-control` 2 px (buttons, inputs), `--radius-panel` 4 px (tiles, dialogs),
+  `--radius-bubble` 12 px (chat bubbles), 999 px for pills and tags, 50 % for dots.
+- Borders 1 px (`--border-width`); focus ring 2 px in the accent (`--focus-width`).
+- Motion: 0.15 to 0.22 s ease on colour and transform; none when the system asks for reduced
+  motion.
 
 ## Components
 
-### Buttons
-- **Primary:** Jetson Green fill, near-black text, 12px/500, 8px 16px, 2px corners. Two exist: Run Diagnosis and the floating AI Assistant. Hover brightens slightly and keeps dark text.
-- **Secondary:** Panel Raised fill, hairline border, ink text (Free memory, Start Camera).
-- **Toolbar and pill toggles:** pressed is an Ink fill with Canvas-colored text; unpressed is outlined and muted (dashed in the View bar).
-- **Focus:** 2px Focus Blue outline, 2px offset, on every control.
-- **Disabled:** 55% opacity.
+| Component | Rules |
+| --- | --- |
+| Primary button | `--nv-green` fill, `--on-nv` text, 40 px high, semibold. One per view. |
+| Secondary button | 1 px `--border` outline, `--ink` text, `--hover` fill on hover. |
+| Dialog buttons | Uppercase with 0.04 em tracking, as in the NVIDIA App; the only uppercase text. |
+| Switch | Bright knob on a darker track; red track and knob for dangerous switches. |
+| Select, input | `--field` fill, 2 px corners. |
+| Tile | `--tile` on `--body`, 4 px corners, no shadow. |
+| Tabs | Text in `--tab-ink`; the selected tab in `--ink` with a green underline. |
+| Status dot | Green, amber or red, always next to a text label. |
+| Dialog | Title as a question ("Change power mode?"), what will happen, then Cancel and the action as a verb. |
+| Toast | Short result of an action, top right, with a 3 px green edge. |
+| 3D labels | Icon and part name; they avoid each other and the panels. |
 
-### Badges
-Mono 12px, 2px corners, ink text on a subtle tint. A small colored dot carries state: green for live, amber for demo.
+## Do and don't
 
-### Cards
-4px corners, Panel fill, 1px border, 16px padding, a title bar with one hairline under it. Items inside a card are flat rows or a single tint, never bordered boxes.
+**Do**
 
-### Inputs
-Raised fill, hairline border, 2px corners. The AI input takes the Focus Blue ring.
+- Use the tokens, and check NVIDIA Dark and NVIDIA Light.
+- Write labels in plain language and sentence case.
+- Name parts as the dashboard does: SoC, Memory, Fan, NVMe SSD, Power, USB ports, Ethernet,
+  DisplayPort, 40-pin GPIO, Carrier PCB.
+- Pair every status colour with text.
+- Keep corners at 2, 4 and 12 px.
 
-### 3D callout pins (signature)
-Small labels with a swatch dot, 2px corners, 1px border, tethered to parts by dashed lines. Overlapping labels are pushed apart automatically; hovered, focused and selected pins sit on top.
+**Don't**
 
-### Cytron lockup
-The real Cytron Technologies logo (transparent PNG, embedded) at 26 to 32px high in the HUD header and the sidebar footer, linked to cytron.io, with a 2px cyan rule above the footer.
+- Add blur, glass, gradients, glow or pulsing decoration.
+- Nest a bordered card inside a card.
+- Use green for anything but live, selected, healthy or the main action.
+- Use Cytron cyan outside the Cytron mark, or NVIDIA's logo as the app's logo.
+- Use emoji, em dashes, or uppercase outside dialog buttons.
+- Hard-code a colour, size or radius in component CSS.
 
-## Do's and Don'ts
+## Accessibility
 
-### Do:
-- **Do** use theme custom properties and check any change in both NVIDIA Light and NVIDIA Dark.
-- **Do** set sensor values, IDs and paths in IBM Plex Mono at 12px with tabular numerals.
-- **Do** keep radii at 2px (controls), 4px (panels) and 12px (chat bubbles), and borders at 1px.
-- **Do** write labels in plain language a first-time Jetson owner understands.
-- **Do** keep status color paired with a text cue (LIVE or DEMO, not color alone).
-
-### Don't:
-- **Don't** add blur, glass, gradients, glow, gradient text or pulsing decoration.
-- **Don't** nest a bordered card inside a card or a box inside a panel row.
-- **Don't** use green for anything other than live, the two primary actions, or healthy state.
-- **Don't** use Cytron cyan outside the logo and the footer rule.
-- **Don't** uppercase labels, use emoji, or use an em-dash in text.
-- **Don't** hard-code a hex in component CSS or fork structure per theme.
+- Text contrast at least 4.5:1 on its surface in both themes.
+- Every control reachable by keyboard, with the visible focus ring.
+- Icon-only buttons carry labels for screen readers.
+- Status never shown by colour alone.
+- Reduced motion respected.

@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Root helper for the Jetson Orin Nano dashboard. Installed by `sudo deploy/install.sh --admin` as
+# /usr/local/sbin/jetson-dashboard-helper (root:root, mode 0755). The dashboard runs as your normal
+# user and may run ONLY this script through sudo (see jetson-dashboard-helper.sudoers). Every
+# subcommand below checks its own arguments, so the dashboard never gets a general root shell.
+#
+#   power <id>                   nvpmodel -m <id>, only IDs listed in /etc/nvpmodel.conf
+#   clocks on|off                jetson_clocks (max clocks) / restore the saved clocks
+#   fan <profile>                nvfancontrol profile from /etc/nvfancontrol.conf
+#   swapfile <0|2|4|8|16>        size in GB of /swapfile (0 removes it)
+#   boot desktop|headless        default boot target (applies on the next boot)
+#   service enable|disable|restart <ollama|docker|ssh>
+#   hostname <name>              set the host name
+#   system reboot|shutdown|restart-dashboard
+#   dmesg                        kernel log, for the diagnostic bundle
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+
+die() { echo "$*" >&2; exit 1; }
+[ "$EUID" -eq 0 ] || die "must run as root"
+
+NVPMODEL_CONF=/etc/nvpmodel.conf
+FAN_CONF=/etc/nvfancontrol.conf
+CLOCKS_STORE=/var/lib/jetson-dashboard/clocks.conf
+SWAPFILE=/swapfile
+
+cmd="${1:-}"
+[ -n "$cmd" ] || die "usage: $0 <command> [args]"
+shift
+
+case "$cmd" in
+  power)
+    [ $# -eq 1 ] && [[ "$1" =~ ^[0-9]{1,2}$ ]] || die "power needs a mode id"
+    grep -Eq "^[[:space:]]*<[[:space:]]*POWER_MODEL[[:space:]]+ID=$1[[:space:]]+NAME=" "$NVPMODEL_CONF" \
+      || die "mode $1 is not in $NVPMODEL_CONF"
+    # Answer "no" if nvpmodel asks for a reboot; the dashboard shows the new mode either way.
+    echo N | nvpmodel -m "$1"
+    ;;
+
+  clocks)
+    [ $# -eq 1 ] || die "clocks needs on or off"
+    command -v jetson_clocks >/dev/null || die "jetson_clocks is not installed"
+    mkdir -p "$(dirname "$CLOCKS_STORE")"
+    case "$1" in
+      on)
+        # Keep what the board had so "off" can put it back. Never overwrite a store taken while on.
+        [ -f "$CLOCKS_STORE" ] || jetson_clocks --store "$CLOCKS_STORE" >/dev/null
+        jetson_clocks
+        ;;
+      off)
+        if [ -f "$CLOCKS_STORE" ]; then
+          jetson_clocks --restore "$CLOCKS_STORE"
+          rm -f "$CLOCKS_STORE"
+        else
+          die "no saved clocks to restore (they were not set by the dashboard)"
+        fi
+        ;;
+      *) die "clocks needs on or off" ;;
+    esac
+    ;;
+
+  fan)
+    [ $# -eq 1 ] && [[ "$1" =~ ^[A-Za-z0-9_-]{1,32}$ ]] || die "fan needs a profile name"
+    [ -f "$FAN_CONF" ] || die "$FAN_CONF not found"
+    grep -Eq "^[[:space:]]*FAN_PROFILE[[:space:]]+$1([[:space:]]|\{|$)" "$FAN_CONF" || die "no fan profile named $1"
+    sed -i -E "s/^([[:space:]]*FAN_DEFAULT_PROFILE[[:space:]]+).*/\1$1/" "$FAN_CONF"
+    # nvfancontrol remembers the last profile here and would ignore the file otherwise.
+    rm -f /var/lib/nvfancontrol/status
+    systemctl restart nvfancontrol
+    ;;
+
+  swapfile)
+    [ $# -eq 1 ] && [[ "$1" =~ ^(0|2|4|8|16)$ ]] || die "swapfile needs 0, 2, 4, 8 or 16 (GB)"
+    gb="$1"
+    if [ "$gb" -gt 0 ]; then
+      free_kb=$(df --output=avail -k / | tail -n 1 | tr -d ' ')
+      # leave at least 5 GB free after the file is made
+      [ "$free_kb" -gt $(( (gb + 5) * 1024 * 1024 )) ] || die "not enough free disk space for a ${gb} GB swap file"
+    fi
+    if swapon --show=NAME --noheadings | grep -qx "$SWAPFILE"; then swapoff "$SWAPFILE"; fi
+    rm -f "$SWAPFILE"
+    sed -i "\|^$SWAPFILE[[:space:]]|d" /etc/fstab
+    if [ "$gb" -gt 0 ]; then
+      fallocate -l "${gb}G" "$SWAPFILE" || dd if=/dev/zero of="$SWAPFILE" bs=1M count=$(( gb * 1024 ))
+      chmod 600 "$SWAPFILE"
+      mkswap "$SWAPFILE" >/dev/null
+      swapon "$SWAPFILE"
+      echo "$SWAPFILE none swap sw 0 0" >> /etc/fstab
+    fi
+    ;;
+
+  boot)
+    [ $# -eq 1 ] || die "boot needs desktop or headless"
+    case "$1" in
+      desktop)  systemctl set-default graphical.target ;;
+      headless) systemctl set-default multi-user.target ;;
+      *) die "boot needs desktop or headless" ;;
+    esac
+    ;;
+
+  service)
+    [ $# -eq 2 ] || die "service needs an action and a name"
+    action="$1"; name="$2"
+    case "$name" in ollama|docker|ssh) ;; *) die "service $name is not allowed" ;; esac
+    case "$action" in
+      enable|disable) systemctl "$action" "$name.service" ;;
+      restart)
+        [ "$name" != ssh ] || die "restarting ssh is not allowed from the dashboard"
+        systemctl restart "$name.service"
+        ;;
+      *) die "service action must be enable, disable or restart" ;;
+    esac
+    ;;
+
+  hostname)
+    [ $# -eq 1 ] && [[ "$1" =~ ^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$ ]] || die "invalid host name"
+    old="$(hostname)"
+    hostnamectl set-hostname "$1"
+    if grep -q "^127.0.1.1" /etc/hosts; then
+      sed -i -E "s/^127\.0\.1\.1.*/127.0.1.1\t$1/" /etc/hosts
+    else
+      printf '127.0.1.1\t%s\n' "$1" >> /etc/hosts
+    fi
+    [ "$old" = "$1" ] || systemctl try-restart avahi-daemon.service || true
+    ;;
+
+  system)
+    [ $# -eq 1 ] || die "system needs an action"
+    case "$1" in
+      reboot)   systemctl reboot ;;
+      shutdown) systemctl poweroff ;;
+      restart-dashboard)
+        # Detached, so the request that asked for it can still be answered.
+        systemd-run --quiet --on-active=2 systemctl restart jetson-dashboard.service
+        ;;
+      *) die "system needs reboot, shutdown or restart-dashboard" ;;
+    esac
+    ;;
+
+  dmesg)
+    dmesg --ctime 2>/dev/null | tail -n 400
+    ;;
+
+  *) die "unknown command: $cmd" ;;
+esac

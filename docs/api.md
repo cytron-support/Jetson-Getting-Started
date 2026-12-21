@@ -1,220 +1,237 @@
 # HTTP API
 
-All endpoints are served by `app.py` on the dashboard's port (default `5000`).
-Responses are JSON. There is no authentication; see the security notes in the
-[README](../README.md#security-notes).
+The dashboard's page uses a JSON API that scripts can use too. All paths start with `/api/`.
+The exact response shapes are the TypeScript types in `web/src/api/types.ts`; Python `None`
+is `null`. Readings that are not available are `null` or `"n/a"`.
 
-| Method | Path | Purpose |
+## Access
+
+- **Reading** (GET) needs nothing, as long as the `Host` header names the Jetson.
+- **Changing** (POST, DELETE, and the diagnostic bundle download) needs one of:
+  - the request comes from the Jetson itself (loopback, no proxy headers), or
+  - the header `X-Dashboard-Token: <token>`.
+- A browser request whose `Origin` is another site is refused.
+
+| Status | Body | Meaning |
 | --- | --- | --- |
-| GET | `/` | The dashboard page. |
-| GET | `/api/stats` | Full telemetry snapshot. |
-| GET | `/api/scan` | Failed services, recent errors, JetPack/CUDA, I/O ports. |
-| GET, POST | `/api/pcb` | Carrier-board diagnosis report. |
-| GET, POST | `/api/diagnose` | AI diagnosis of the current snapshot. |
-| POST | `/api/chat` | AI chat grounded in live telemetry. |
-| GET, POST | `/api/stress` | Stress test status and control. |
-| GET, POST | `/api/ram` | RAM status; unload Ollama models and stop optional tasks. |
-| GET, POST | `/api/camera` | Start, stop or read the camera AI service (`ai_camera.service`). |
-| GET, POST | `/api/power` | Read or switch the Jetson power mode (MAXN_SUPER or 25W). |
-| GET, POST, DELETE | `/api/ai/*` | AI provider list, models, API keys, RAM release and Codex sign-in (see below). |
+| 400 | `{"error": "Unknown host 'x'. Add it to ALLOWED_HOSTS..."}` | Host not allowed |
+| 401 | `{"error": "...", "needs_token": true}` | Token missing or wrong |
+| 403 | `{"error": "Cross-origin requests are not allowed"}` | Another site's Origin |
+| 404 | `{"error": "not found"}` | Unknown `/api/` path |
 
-## `GET /api/stats`
+Errors are always JSON with an `error` string.
 
-Returns the snapshot used by the charts and the AI context. Main fields:
+```sh
+TOKEN=$(cat ~/.config/jetson-dashboard/token)
+curl -s http://jetson.local:5000/api/stats
+curl -s -X POST -H "Content-Type: application/json" -H "X-Dashboard-Token: $TOKEN" \
+     -d '{"action":"start","mode":"cpu","seconds":60}' http://jetson.local:5000/api/stress
+```
+
+## Overview
+
+| Method | Path | Token | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/stats` | | Live readings |
+| GET | `/api/device` | | Slow-changing device facts |
+| GET | `/api/scan` | | Failed services, recent errors, JetPack, CUDA, ports |
+| GET, POST | `/api/pcb` | | Carrier-board checks |
+| GET | `/api/auth` | | Can this client use the controls? |
+| GET, POST | `/api/stress` | POST | Stress test status, start, stop |
+| GET, POST | `/api/ram` | POST | Free memory status and clear |
+| GET, POST | `/api/camera` | POST | Camera AI service |
+| GET, POST | `/api/power` | POST | Power mode |
+| GET, POST, DELETE | `/api/settings` | POST, DELETE | Saved settings |
+| GET | `/api/admin` | | Everything the Settings page shows |
+| POST | `/api/admin/clocks`, `/fan`, `/swapfile`, `/boot`, `/service`, `/hostname`, `/system`, `/token` | yes | Change the Jetson |
+| GET | `/api/admin/bundle` | yes | Diagnostic bundle (zip) |
+| GET | `/api/ai/providers` | | AI providers and their state |
+| GET | `/api/ai/models?provider=ID` | | Models for one provider |
+| POST, DELETE | `/api/ai/key` | yes | Save or remove an API key |
+| POST | `/api/ai/release-local` | yes | Unload local models |
+| POST | `/api/assistant/chat` | yes | Ask the assistant (server-sent events) |
+
+## Readings
+
+### `GET /api/stats`
+
+One snapshot of every reading, shared between requests for `SNAPSHOT_TTL` seconds (1.5).
 
 | Field | Meaning |
 | --- | --- |
-| `cpu`, `cores`, `freq` | Overall CPU %, per-core %, current frequency. |
-| `gpu` | GPU load %. |
-| `mem`, `mem_total_mb`, `swap` | Memory %, total MB, swap %. |
-| `disk`, `disk_free_gb` | Root filesystem use % and free GB. |
-| `temps`, `tmax`, `tcpu`, `tgpu` | Thermal zones, hottest, CPU and GPU temperatures (°C). |
-| `rpm`, `pwm` | Fan speed and PWM duty. |
-| `rails`, `pwr` | INA3221 rail readings and total power. |
-| `usb`, `eth`, `dp`, `gpio` | Port and header state. |
-| `procs` | Top processes by CPU. |
-| `uptime`, `info` | Uptime and device info (model, host, IP, OS, kernel, L4T). |
+| `cpu`, `cores[]` | CPU load % overall and per core |
+| `freq`, `freq_max` | CPU clock and its maximum, MHz |
+| `gpu`, `gpu_freq` | GPU load %, GPU clock MHz |
+| `mem`, `mem_total_mb`, `swap` | Memory used %, total MB, swap used % |
+| `disk`, `disk_free_gb` | Root file system used %, free GB |
+| `temps{}`, `tmax`, `tcpu`, `tgpu` | Every thermal zone in °C, the hottest, CPU and GPU |
+| `rpm`, `pwm` | Fan speed and duty % |
+| `rails{}`, `pwr` | INA3221 rails in W, total board power (`VDD_IN`) |
+| `oc_events` | Over-current throttle events since boot |
+| `net_rx`, `net_tx`, `disk_read`, `disk_write` | Byte counters (the page turns them into rates) |
+| `usb`, `eth`, `dp`, `gpio` | Port state, each with `status` and `summary` |
+| `procs[]` | Busiest processes: `name`, `cpu`, `mem` |
+| `uptime`, `info{}` | Seconds since boot; model, host, IP, OS, kernel, L4T |
 
-Unavailable values are reported as `n/a` instead of failing the request.
+### `GET /api/device`
 
-## `GET /api/scan`
+Serial number, software versions (`jetpack`, `l4t`, `cuda`, `tensorrt`, `cudnn`), storage
+devices, network interfaces (with Wi-Fi network and signal), Bluetooth, cameras, L4T release.
+Cached for a minute.
+
+### `GET /api/scan`
+
+`{failed: [unit], errors: [log line], jetpack, cuda: bool, usb, eth, dp, gpio}`.
+
+### `GET|POST /api/pcb`
+
+Carrier-board checks: `{score, status: "ok"|"warn"|"crit", crit, warn, checks: [{id, name,
+status, detail}], log: [line], ts}`. The score is 100 minus 30 per critical and 10 per warning
+check. Check ids: `board`, `power`, `thermal`, `pcie`, `nvme`, `i2c`, `usb`, `eth`, `dp`,
+`gpio`, `oc`, `kernel`. Read-only, so it needs no token.
+
+### `GET /api/auth`
+
+`{authorized: bool, local: bool}`: whether this client may use the controls, and whether it
+counts as the Jetson's own browser.
+
+## Controls
+
+### `GET|POST /api/stress`
+
+GET: `{active, mode, elapsed, remaining, reason, tmax, max_temp, cpu_count, gpu_available,
+cpu_tool: "stress-ng"|"python"}`. `reason` says why the last run ended.
+
+POST `{"action": "start", "mode": "cpu"|"gpu"|"both", "seconds": 120}` or
+`{"action": "stop"}`. `seconds` is clamped to 10 up to the longest-run limit. Returns the
+status; 409 with `error` when refused (cooling down, too hot, GPU unavailable).
+
+### `GET|POST /api/ram`
+
+GET: `{tasks: [{id, label, note, default, processes, rss_mb}], models_default, used_pct,
+total_mb, swap_pct, ollama_reachable, models: [{name, size_mb}], reclaimable_mb}`.
+
+POST `{"action": "clear", "models": true, "tasks": ["camera_ai"]}`. Returns
+`{before_pct, after_pct, unloaded, stopped_tasks, errors, ...}`. 503 when only models were
+asked for and Ollama is not reachable.
+
+### `GET|POST /api/camera`
+
+GET: `{state, running, enabled}`. POST `{"action": "start"|"stop"|"enable"|"disable"}`.
+
+### `GET|POST /api/power`
+
+GET: `{mode_name, mode_id, maxn, normal_name, available, modes: [{id, name}], can_change}`.
+
+POST `{"mode_id": 2}` for any mode in `/etc/nvpmodel.conf`, or `{"mode": "normal"|"maxn"}`
+for 25W or MAXN_SUPER. 409 when switching to MAXN during a stress test; 500 when the admin helper is
+not installed.
+
+### `GET|POST|DELETE /api/settings`
+
+GET returns the saved settings merged over the defaults, plus what the page needs to draw the
+controls:
 
 ```json
-{ "failed": ["some.service"], "errors": ["..."], "jetpack": "# R36 ...",
-  "cuda": true, "usb": [], "eth": {}, "dp": {}, "gpio": {} }
+{
+  "stress": {"max_temp": 80, "max_seconds": 600, "cooldown_seconds": 600, "max_oc_events": 25},
+  "ram": {"models": true, "tasks": null},
+  "bounds": {"max_temp": {"min": 50, "max": 95, "int": false}, "...": {}},
+  "env_defaults": {"max_temp": 80, "...": 0},
+  "ram_tasks": [{"id": "camera_ai", "label": "Camera AI detection", "note": "...", "default": true}]
+}
 ```
 
-## `GET|POST /api/pcb`
+POST a partial change, for example `{"stress": {"max_temp": 75}}`. `null` resets a value to its
+default. Out-of-range values are refused with 400. DELETE resets everything.
 
-Returns a list of checks, each with a status of `ok`, `warn` or `crit`, plus
-recent matching kernel log lines and a timestamp:
+## Jetson settings (`/api/admin`)
+
+GET `/api/admin`: `{helper: bool, clocks, fan, swap, boot, services, hostname}`.
+
+Every POST below needs the admin helper (`install.sh --admin`) and returns the new state of
+what it changed; 500 with `error` when the helper fails.
+
+| Path | Body |
+| --- | --- |
+| `/api/admin/clocks` | `{"on": true}` |
+| `/api/admin/fan` | `{"profile": "quiet"}`, a name from `fan.profiles` |
+| `/api/admin/swapfile` | `{"gb": 8}`: 0, 2, 4, 8 or 16. 409 when the disk is too full. |
+| `/api/admin/boot` | `{"mode": "desktop"\|"headless"}` |
+| `/api/admin/service` | `{"name": "ollama"\|"docker"\|"ssh", "action": "enable"\|"disable"\|"restart"}` |
+| `/api/admin/hostname` | `{"name": "my-jetson"}` |
+| `/api/admin/system` | `{"action": "reboot"\|"shutdown"\|"restart-dashboard", "confirm": true}`. Runs 2 s later. |
+| `/api/admin/token` | `{}`. Returns `{"token": "..."}`; 409 when `DASHBOARD_TOKEN` is set. |
+
+GET `/api/admin/bundle` (token needed) returns `jetson-diagnostics-<date>.zip`.
+
+## AI assistant
+
+### `GET /api/ai/providers`
 
 ```json
-{ "checks": [ { "id": "power", "name": "Power rails (INA3221)",
-                "status": "ok", "detail": "..." } ],
-  "log": ["..."], "ts": 1764000000 }
+{
+  "providers": [{"id": "anthropic", "label": "Claude", "cloud": true, "needs_key": true,
+                 "configured": true, "key_source": "saved", "key_hint": "…a1b2",
+                 "available": true, "detail": "", "default_model": "claude-sonnet-5-5"}],
+  "default": {"provider": "anthropic", "model": "claude-sonnet-5-5"}
+}
 ```
 
-Check ids: `board`, `power`, `thermal`, `pcie`, `nvme`, `i2c`, `oc` and
-`kernel`, plus connector subsystems. On failure the endpoint returns HTTP 500
-with `{ "error": "PCB diagnosis failed: ..." }`.
+### `GET /api/ai/models?provider=ID`
 
-## `POST /api/chat`
+`{provider, models: [{id, label, tools}], warning}`. For `ollama` each model also has
+`size_mb` and `need_mb`, plus `available_mb` and `loaded`.
 
-Request (the dashboard form):
+### `POST|DELETE /api/ai/key`
+
+`{"provider": "anthropic", "key": "sk-..."}` to save; DELETE with `{"provider": "..."}` to
+remove. Keys are never returned.
+
+### `POST /api/ai/release-local`
+
+Unloads every local model. `{freed: [{name, size_mb}], freed_mb}`.
+
+### `POST /api/assistant/chat`
 
 ```json
-{ "messages": [ { "role": "user", "content": "Why is my GPU hot?" } ] }
+{
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "messages": [{"role": "user", "content": "Why is my fan loud?"}],
+  "focus": {"kind": "part", "label": "Fan", "detail": "2150 rpm"},
+  "confirm_memory": false
+}
 ```
 
-A single question may instead be sent as `message`, `prompt`, `question`,
-`query` or `text`.
+`provider` and `model` are optional (defaults apply). `messages` have the role `user`
+or `assistant`, end with the question, and each is at most 8000 characters. `focus` (optional)
+is a part or diagnosis finding the question is about. `confirm_memory: true` loads a local
+model even when the memory check says it may not fit.
 
-Response:
+Problems found before the answer starts are plain JSON:
 
-```json
-{ "reply": "...", "answer": "...", "response": "...", "diagnosis": "...",
-  "usage": { "used": 1234, "limit": 8192 } }
-```
+| Status | Body |
+| --- | --- |
+| 400 | Invalid request |
+| 401 | `{"error", "needs_key": true, "provider"}` |
+| 409 | `{"error", "low_memory": true, "need_mb", "available_mb"}` |
+| 503 | Ollama is not running |
 
-`reply`, `answer`, `response` and `diagnosis` carry the same text. `usage` feeds
-the chat usage bar: `used` comes from the model's token count when available
-and is otherwise estimated at about 4 characters per token.
+Otherwise the answer streams as `text/event-stream`, one JSON object per `data:` line:
 
-Validation (HTTP 400 on failure):
-
-- Body must be a JSON object; messages a non-empty array.
-- Each message needs string `role` (`user` or `assistant`) and `content`.
-- `content` is limited to 8000 characters.
-- Only the last `MAX_HISTORY_MESSAGES` (default 4) are used, and the last one
-  must be from the user.
-
-Optional `provider` (`ollama`, `openai`, `anthropic`, `codex`, `local`) and
-`model` select the backend for this request; without them the `AI_BACKEND`
-default is used. Unknown provider or invalid model gives HTTP 400; a cloud
-provider with no API key gives HTTP 401 with `{ "needs_key": true, "provider": ... }`.
-
-Backend failures return HTTP 500: `{ "error": "AI backend error: ..." }`.
-
-## `/api/ai/*`
-
-| Method | Path | Purpose |
+| `type` | Fields | Meaning |
 | --- | --- | --- |
-| GET | `/api/ai/providers` | Providers with `configured`, `key_source`, `key_hint` (last 4 chars), `cloud`, `limit`, and the server default. |
-| GET | `/api/ai/models?provider=ID` | Model names for a provider (live when possible). |
-| POST | `/api/ai/release-local` | Unload Ollama models from RAM; returns `freed` and `freed_mb`. |
-| POST | `/api/ai/key` | `{ "provider": "openai\|anthropic", "key": "..." }` stores a key (file mode 0600). |
-| DELETE | `/api/ai/key` | `{ "provider": ... }` removes a saved key. |
-| GET | `/api/ai/codex/login` | Codex device-code sign-in status: `state`, `url`, `code`, `error`, `expires_in`. |
-| POST | `/api/ai/codex/login` | Starts `codex login --device-auth` and returns the link and code. `404` if the CLI is missing, `409` if already signed in. |
-| DELETE | `/api/ai/codex/login` | Cancels a pending sign-in. |
-| POST | `/api/ai/codex/logout` | Signs Codex out and drops any half-finished sign-in. |
+| `start` | `provider`, `model`, `mode` (`tools`/`guided`), `cloud` | Answer started |
+| `check` | `label` | A lookup was made |
+| `step` | | Lookups happened; following text is a new paragraph |
+| `text` | `delta` | Part of the answer |
+| `suggest` | `action`, `label`, `reason` | Offer a button: `free_memory`, `power_25w`, `run_diagnosis`, `stop_stress_test` |
+| `done` | `usage: {input, output}`, `lookups`, `limited` | Finished |
+| `error` | `message`, `kind`, `provider`, `cloud` | Failed. `kind`: `auth`, `credit`, `rate`, `network`, `model`, `memory`, `other` |
 
-Keys are write-only: no endpoint returns one. State-changing calls reject cross-origin requests with `403`. When a provider needs a key or sign-in, `/api/chat` and `/api/diagnose` return `401` with `needs_key` or `needs_login` set.
+## Pages
 
-## `GET|POST /api/diagnose`
-
-No body needed. Collects a snapshot, asks the backend to diagnose it and
-returns the same shape as `/api/chat`; it also accepts `provider` and `model` in a JSON body.
-
-## `GET|POST /api/stress`
-
-`GET` returns status:
-
-```json
-{ "active": false, "mode": null, "elapsed": 0, "remaining": 0,
-  "reason": "", "tmax": 46.5, "max_temp": 80, "cpu_count": 6,
-  "gpu_available": true, "cpu_tool": "stress-ng" }
-```
-
-`POST` with a JSON object controls it:
-
-```json
-{ "action": "start", "mode": "both", "seconds": 120 }
-{ "action": "stop" }
-```
-
-- `mode`: `cpu`, `gpu` or `both` (default `both`).
-- `seconds`: clamped to 10 to `STRESS_MAX_SECONDS` (default 120 when omitted).
-- Cross-origin requests return 403; invalid input returns 400.
-- Returns 409 with an `error` when a run cannot start: still cooling down,
-  board already too hot, or CUDA toolkit missing for GPU mode.
-
-`reason` explains why the last run ended (time limit, temperature cut-off or
-over-current events).
-
-## `GET|POST /api/ram`
-
-`GET` returns memory use, the Ollama models held in RAM and the optional tasks
-that are running and may be stopped:
-
-```json
-{ "used_pct": 85.7, "total_mb": 7421, "swap_pct": 47.5,
-  "ollama_reachable": true,
-  "models": [{ "name": "nemotron-3-nano:4b", "size_mb": 3035 }],
-  "reclaimable_mb": 3035,
-  "tasks": [{ "id": "camera_ai", "label": "Camera AI detection",
-              "note": "...", "default": true, "processes": 1, "rss_mb": 1704 }] }
-```
-
-`POST` frees what you select:
-
-```json
-{ "action": "clear", "models": true, "tasks": ["camera_ai"] }
-```
-
-- `models` (boolean, default `true`): unload every loaded Ollama model
-  (`keep_alive: 0`). The model reloads on the next chat request.
-- `tasks` (list of ids, default `[]`): stop those optional tasks with `SIGTERM`
-  (never `SIGKILL`). Unknown ids return `400`.
-
-The response has `before_pct`, `after_pct`, `unloaded`, `stopped_tasks`,
-`errors` (for example a task that did not exit), and the remaining `total_mb`,
-`swap_pct`, `models` and `tasks`. It returns `503` if only models were asked for
-and Ollama is unreachable. Cross-origin requests are rejected and no root access
-is needed.
-
-Only tasks in the server-side allowlist (`RAM_TASKS` in `app.py`) can be stopped,
-and only processes owned by the dashboard's user whose command line contains the
-task's marker. The client sends ids, never PIDs. Add more with
-`RAM_CLEAR_EXTRA="script.py=Label,other.py=Label"`. The Ollama address comes from
-`OLLAMA_API`.
-
-## `GET|POST /api/camera`
-
-Controls the camera AI service (`ai_camera.service`, a `systemctl --user` unit).
-`GET` returns `{"state": "active", "running": true}` (`state` is the systemd
-state, such as `active`, `activating`, `inactive` or `failed`). `POST` takes
-`{"action": "start"}` or `{"action": "stop"}` and returns the new status; any
-other body returns `400`, a failed `systemctl` returns `500`, and cross-origin
-requests are rejected with `403`.
-
-## `GET|POST /api/power`
-
-`GET` returns `{"mode_name": "MAXN_SUPER", "maxn": true, "normal_name": "25W",
-"available": true}`. `POST {"mode": "normal"}` switches to the 25W default
-(`nvpmodel -m 1`) and `{"mode": "maxn"}` to MAXN_SUPER (`nvpmodel -m 2`). Switching
-to `maxn` returns `409` while a stress test runs; a bad `mode` returns `400`.
-
-Changing mode needs root, so the dashboard runs
-`sudo -n /usr/sbin/nvpmodel -m N`. Install the restricted rule in
-[`deploy/macmini-nvpmodel.sudoers`](../deploy/macmini-nvpmodel.sudoers), which
-allows only those two exact commands (see the install steps in that file).
-Without it, `POST` fails with a "sudoers rule not installed?" error.
-
-### Examples
-
-```sh
-curl -s http://127.0.0.1:5000/api/stats | python3 -m json.tool
-curl -s -X POST http://127.0.0.1:5000/api/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"How is memory?"}]}'
-curl -s -X POST http://127.0.0.1:5000/api/stress \
-  -H 'Content-Type: application/json' -d '{"action":"start","mode":"cpu","seconds":60}'
-curl -s -X POST http://127.0.0.1:5000/api/ram \
-  -H 'Content-Type: application/json' -d '{"action":"clear","models":true,"tasks":["camera_ai"]}'
-curl -s -X POST http://127.0.0.1:5000/api/camera \
-  -H 'Content-Type: application/json' -d '{"action":"stop"}'
-curl -s -X POST http://127.0.0.1:5000/api/power \
-  -H 'Content-Type: application/json' -d '{"mode":"normal"}'
-```
+Every path outside `/api/` returns the app (`static/app/index.html`), so page addresses such as
+`/system/monitoring` work on reload. Files under `/assets/` carry a content hash and are cached
+for a year.

@@ -5,108 +5,27 @@
     "ignoreValues": [
       {
         "rule": "design-system-radius",
-        "value": "border-radius 8px",
-        "createdAt": "2026-12-02T07:40:35.599Z",
-        "reason": "Dormant Liquid Glass theme, not selectable"
-      },
-      {
-        "rule": "design-system-radius",
-        "value": "8px",
-        "createdAt": "2026-12-02T07:40:46.887Z",
-        "reason": "Dormant Liquid Glass theme, not selectable"
-      },
-      {
-        "rule": "design-system-radius",
         "value": "999px",
-        "createdAt": "2026-12-02T07:40:46.896Z",
-        "reason": "Range input thumb track, round by definition"
+        "createdAt": "2026-12-21T02:43:31.000Z",
+        "reason": "Pills and tags (AI services, Docs), round by definition"
       },
       {
-        "rule": "design-system-font",
-        "value": "plex sans\",system-ui,sans-serif",
-        "createdAt": "2026-12-02T07:40:46.905Z",
-        "reason": "Parse artefact of the quoted IBM Plex Sans stack"
+        "rule": "design-system-radius",
+        "value": "50%",
+        "createdAt": "2026-12-21T02:43:31.000Z",
+        "reason": "Status dots and round switch knobs"
       },
       {
-        "rule": "design-system-color",
-        "value": "#060910",
-        "createdAt": "2026-12-02T07:40:46.914Z",
-        "reason": "Dormant theme backdrop, theme not selectable"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "#050d08",
-        "createdAt": "2026-12-02T07:40:46.923Z",
-        "reason": "Dormant theme backdrop, theme not selectable"
+        "rule": "design-system-radius",
+        "value": "11px",
+        "createdAt": "2026-12-21T02:43:31.000Z",
+        "reason": "Switch track, half its 22px height"
       },
       {
         "rule": "design-system-color",
-        "value": "#e9eef6",
-        "createdAt": "2026-12-02T07:40:46.933Z",
-        "reason": "Dormant theme backdrop, theme not selectable"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "rgba(194, 120, 3, 0.16)",
-        "createdAt": "2026-12-02T07:40:46.942Z",
-        "reason": "Demo badge amber tint"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "rgba(0, 0, 0, 0.18)",
-        "createdAt": "2026-12-02T07:40:46.953Z",
-        "reason": "Neutral shadow"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "hsl(200 45% 52%)",
-        "createdAt": "2026-12-02T07:40:46.963Z",
-        "reason": "Thermal legend data ramp, intentionally outside the UI palette"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "hsl(150 40% 50%)",
-        "createdAt": "2026-12-02T07:40:46.972Z",
-        "reason": "Thermal legend data ramp, intentionally outside the UI palette"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "hsl(48 70% 52%)",
-        "createdAt": "2026-12-02T07:40:46.983Z",
-        "reason": "Thermal legend data ramp, intentionally outside the UI palette"
-      },
-      {
-        "rule": "design-system-color",
-        "value": "hsl(25 75% 50%)",
-        "createdAt": "2026-12-02T07:40:46.993Z",
-        "reason": "Thermal legend data ramp, intentionally outside the UI palette"
-      },
-      {
-        "rule": "flat-type-hierarchy",
-        "value": "*",
-        "files": [
-          "static/index.html"
-        ],
-        "createdAt": "2026-12-02T07:40:53.314Z",
-        "reason": "Dense dashboard: 13px body with 14 to 18px headings is deliberate"
-      },
-      {
-        "rule": "nested-cards",
-        "value": "*",
-        "files": [
-          "static/index.html"
-        ],
-        "createdAt": "2026-12-02T07:40:53.324Z",
-        "reason": "Source-scan false positive; the rendered page scan reports none"
-      },
-      {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": [
-          "static/index.html"
-        ],
-        "createdAt": "2026-12-02T07:40:53.335Z",
-        "reason": "Flat control groups and badges render with correct spacing"
+        "value": "rgb(0 0 0 / 0.35)",
+        "createdAt": "2026-12-21T02:43:31.000Z",
+        "reason": "Assistant pop-up menu shadow, the one deeper shadow"
       }
     ]
   }

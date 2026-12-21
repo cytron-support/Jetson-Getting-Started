@@ -1,0 +1,31 @@
+# Lets the dashboard user run ONE root helper, and only these exact commands, without a password.
+# deploy/install.sh --admin fills in __USER__ and installs this as
+# /etc/sudoers.d/jetson-dashboard-helper (mode 0440). The helper checks every argument itself.
+# Remove: sudo rm /etc/sudoers.d/jetson-dashboard-helper /usr/local/sbin/jetson-dashboard-helper
+Cmnd_Alias JD_HELPER = \
+  /usr/local/sbin/jetson-dashboard-helper power [0-9], \
+  /usr/local/sbin/jetson-dashboard-helper power [0-9][0-9], \
+  /usr/local/sbin/jetson-dashboard-helper clocks on, \
+  /usr/local/sbin/jetson-dashboard-helper clocks off, \
+  /usr/local/sbin/jetson-dashboard-helper fan [A-Za-z0-9_-]*, \
+  /usr/local/sbin/jetson-dashboard-helper swapfile 0, \
+  /usr/local/sbin/jetson-dashboard-helper swapfile 2, \
+  /usr/local/sbin/jetson-dashboard-helper swapfile 4, \
+  /usr/local/sbin/jetson-dashboard-helper swapfile 8, \
+  /usr/local/sbin/jetson-dashboard-helper swapfile 16, \
+  /usr/local/sbin/jetson-dashboard-helper boot desktop, \
+  /usr/local/sbin/jetson-dashboard-helper boot headless, \
+  /usr/local/sbin/jetson-dashboard-helper service enable ollama, \
+  /usr/local/sbin/jetson-dashboard-helper service disable ollama, \
+  /usr/local/sbin/jetson-dashboard-helper service restart ollama, \
+  /usr/local/sbin/jetson-dashboard-helper service enable docker, \
+  /usr/local/sbin/jetson-dashboard-helper service disable docker, \
+  /usr/local/sbin/jetson-dashboard-helper service restart docker, \
+  /usr/local/sbin/jetson-dashboard-helper service enable ssh, \
+  /usr/local/sbin/jetson-dashboard-helper service disable ssh, \
+  /usr/local/sbin/jetson-dashboard-helper hostname [a-z0-9]*, \
+  /usr/local/sbin/jetson-dashboard-helper system reboot, \
+  /usr/local/sbin/jetson-dashboard-helper system shutdown, \
+  /usr/local/sbin/jetson-dashboard-helper system restart-dashboard, \
+  /usr/local/sbin/jetson-dashboard-helper dmesg
+__USER__ ALL=(root) NOPASSWD: JD_HELPER

@@ -1,0 +1,306 @@
+/* Page-specific layout: stat tiles, charts, diagnosis report, Home overview, About. */
+
+/* Statistic tiles */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+@media (max-width: 1100px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-height: 150px;
+  padding: var(--space-lg) var(--space-lg) 18px;
+  border-radius: var(--radius-control);
+  background: var(--tile);
+}
+.stat-k {
+  color: var(--ink);
+  font-size: var(--fs-heading);
+}
+.stat-v {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+.stat-v b {
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+}
+.stat-v small {
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-medium);
+}
+.stat-sub {
+  color: var(--mute);
+  font-size: var(--fs-label);
+}
+.stat .hs-spark {
+  margin-top: auto;
+}
+.stat.is-warn .stat-v b {
+  color: var(--warn);
+}
+.stat.is-bad .stat-v b {
+  color: var(--bad);
+}
+
+/* Charts */
+.chart {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 240px;
+}
+.chart-tall {
+  height: 300px;
+}
+.chart-fill {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.rail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.rail-chips span {
+  display: inline-flex;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--hover);
+  color: var(--mute);
+  font-size: var(--fs-label);
+}
+.rail-chips b {
+  color: var(--ink);
+  font-weight: var(--fw-medium);
+}
+
+/* Processes */
+.proc-list {
+  display: grid;
+  gap: var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+.proc-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  font-size: var(--fs-body);
+}
+.proc-top .mono {
+  color: var(--mute);
+  font-size: var(--fs-label);
+  white-space: nowrap;
+}
+.proc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Score */
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  color: var(--tone, var(--ink));
+}
+.score b {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+}
+.score small {
+  color: var(--mute);
+  font-size: var(--fs-subhead);
+}
+
+/* Diagnosis report */
+.report {
+  display: grid;
+  gap: var(--space-lg);
+  max-width: 1100px;
+  margin-top: var(--space-sm);
+}
+.report-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+  padding: var(--space-lg) var(--space-xl);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--tile);
+}
+.report-verdict {
+  color: var(--ink);
+  font-size: var(--fs-heading);
+}
+.callout {
+  padding: var(--space-md) var(--space-lg);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius-control);
+  background: var(--tile);
+}
+.check-list {
+  padding: 0;
+  list-style: none;
+}
+.check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: 10px 0 10px var(--space-md);
+  border-top: var(--border-width) solid var(--rule);
+  box-shadow: inset 3px 0 0 var(--tone);
+}
+.check:first-child {
+  border-top: 0;
+}
+.check.tone-ok {
+  box-shadow: none;
+}
+.check-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  min-width: 0;
+}
+.check-name {
+  font-weight: var(--fw-medium);
+}
+.check-detail {
+  min-width: 0;
+  color: var(--mute);
+  font-size: var(--fs-label);
+  overflow-wrap: anywhere;
+}
+.check-tip {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-size: var(--fs-body);
+}
+.check-ask {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 2px 0;
+  font-size: var(--fs-caption);
+}
+.log {
+  max-height: 240px;
+  margin: 0;
+  padding: var(--space-md);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: var(--body);
+  color: var(--mute);
+  font-size: var(--fs-label);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* System > My Jetson header */
+.device-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-xl) 0 var(--space-lg);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+.device-hero > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.device-name {
+  font-size: var(--fs-name);
+  font-weight: var(--fw-medium);
+}
+.device-sub {
+  margin-top: 2px;
+  color: var(--mute);
+}
+.device-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.chip {
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  background: var(--tile);
+  font-size: var(--fs-label);
+}
+.card-grid-flush {
+  padding-top: var(--space-lg);
+}
+.kv dd.is-na {
+  color: var(--mute);
+}
+
+/* Monitoring > sensors and throttling */
+.throttle-note {
+  margin-bottom: var(--space-md);
+  color: var(--tone, var(--mute));
+}
+.sensor-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sensor-list li {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.45fr) 1fr 70px;
+  align-items: center;
+  gap: var(--space-md);
+}
+.sensor-name {
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sensor-list .bar {
+  margin-top: 0;
+}
+.sensor-val {
+  text-align: right;
+}
+
+.grid-toolbar {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+.kv dd.is-bad {
+  color: var(--bad);
+}
+.log-lines {
+  max-height: 180px;
+  margin: var(--space-md) 0 0;
+  padding: var(--space-md);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: var(--stage, rgba(0, 0, 0, 0.2));
+  color: var(--mute);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

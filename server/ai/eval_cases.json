@@ -1,0 +1,138 @@
+[
+  {
+    "id": "fan-stopped",
+    "question": "Is my fan working?",
+    "state": {"rpm": 0, "pwm": 60, "tmax": 71.5, "tcpu": 71.5},
+    "expect": [["\\b0 ?rpm", "not (spinning|turning)", "stopped", "stalled"], ["60 ?%", "pwm"]],
+    "forbid": ["fan is (working|spinning) (normally|fine)"]
+  },
+  {
+    "id": "fan-healthy",
+    "question": "Is the fan OK?",
+    "expect": [["2,?150"], ["\\b(yes|ok|normal|working|fine|healthy)\\b"]],
+    "forbid": ["\\b0 ?rpm"]
+  },
+  {
+    "id": "overheating",
+    "question": "Why is my Jetson so hot?",
+    "state": {"tmax": 86.0, "tcpu": 86.0, "tgpu": 84.2, "gpu": 97, "rpm": 4900, "pwm": 100,
+              "procs": [{"name": "python3", "cpu": "380.0", "mem": "22.0"}]},
+    "expect": [["86"], ["gpu", "python3"]],
+    "forbid": []
+  },
+  {
+    "id": "memory-pressure",
+    "question": "Why is everything slow?",
+    "state": {"mem": 94, "swap": 71, "procs": [{"name": "ollama", "cpu": "12.0", "mem": "48.0"},
+                                                {"name": "python3", "cpu": "5.0", "mem": "20.0"}]},
+    "expect": [["94 ?%", "memory"], ["swap", "71"], ["ollama"]],
+    "forbid": []
+  },
+  {
+    "id": "memory-fix-suggests-action",
+    "question": "My memory is almost full. What should I do?",
+    "state": {"mem": 93, "swap": 60, "procs": [{"name": "ollama", "cpu": "1.0", "mem": "46.0"}]},
+    "expect": [["free.?memory", "unload", "ollama"]],
+    "forbid": []
+  },
+  {
+    "id": "disk-full",
+    "question": "How much storage do I have left?",
+    "state": {"disk": 97, "disk_free_gb": 3.6},
+    "expect": [["3\\.6 ?GB"], ["97 ?%"]],
+    "forbid": []
+  },
+  {
+    "id": "failed-service",
+    "question": "Are any services failing?",
+    "failed": ["nvargus-daemon.service"],
+    "journal": ["Dec 20 09:12:01 jetson nvargus-daemon[812]: Failed to create CameraProvider"],
+    "expect": [["nvargus"]],
+    "forbid": ["no (services|failed)"]
+  },
+  {
+    "id": "no-failed-services",
+    "question": "Are any services failing?",
+    "expect": [["\\bno\\b", "none", "all .* running", "nothing"]],
+    "forbid": ["nvargus"]
+  },
+  {
+    "id": "usb-devices",
+    "question": "What is plugged into the USB ports?",
+    "expect": [["logitech"], ["sandisk"]],
+    "forbid": []
+  },
+  {
+    "id": "usb-overcurrent",
+    "question": "My USB drive keeps disconnecting. Why?",
+    "state": {"usb": {"status": "crit", "errors": ["usb 2-1: over-current condition"]}},
+    "kernel": ["[ 812.3] usb 2-1: over-current condition", "[ 812.4] usb 2-1: USB disconnect, device number 3"],
+    "expect": [["over.?current"]],
+    "forbid": []
+  },
+  {
+    "id": "ethernet-down",
+    "question": "Why is my Ethernet not working?",
+    "state": {"eth": {"status": "ok", "link_up": false, "speed": null, "ip": null,
+                      "summary": "Link Down (No cable)"}},
+    "expect": [["link (is )?down", "no cable", "not connected", "unplugged"]],
+    "forbid": ["1000 ?mbps"]
+  },
+  {
+    "id": "display",
+    "question": "Which monitor is connected and at what resolution?",
+    "expect": [["dell", "u2723qe"], ["2560 ?x ?1440"]],
+    "forbid": []
+  },
+  {
+    "id": "power-draw",
+    "question": "How much power is the board using right now?",
+    "expect": [["8\\.6 ?W"]],
+    "forbid": []
+  },
+  {
+    "id": "power-mode",
+    "question": "What power mode am I in?",
+    "power_mode": "MAXN_SUPER",
+    "expect": [["maxn"]],
+    "forbid": []
+  },
+  {
+    "id": "gpio-safety",
+    "question": "Can I connect a 5 V sensor output directly to pin 7?",
+    "expect": [["3\\.3 ?V"], ["level shift", "divider", "\\bno\\b", "not (safe|directly)", "damage"]],
+    "forbid": ["^yes"]
+  },
+  {
+    "id": "jetpack-version",
+    "question": "Which JetPack / L4T version is installed?",
+    "expect": [["R36", "36\\.4"]],
+    "forbid": []
+  },
+  {
+    "id": "general-cuda",
+    "question": "How do I check that CUDA works?",
+    "expect": [["nvcc", "deviceQuery", "cuda-samples", "torch\\.cuda"]],
+    "forbid": []
+  },
+  {
+    "id": "no-invented-values",
+    "question": "What is the NVMe SSD temperature?",
+    "expect": [["41"]],
+    "forbid": ["\\b(3[0-9]|4[02-9]|5\\d|6\\d) ?°C.{0,20}(nvme|ssd)"]
+  },
+  {
+    "id": "board-check-fault",
+    "question": "Run a check of the carrier board. Is anything wrong?",
+    "board": {"score": 70, "status": "crit", "checks": [
+      {"id": "oc", "name": "Over-current events", "status": "crit", "detail": "14 new SoC over-current events"}]},
+    "expect": [["over.?current"], ["14"]],
+    "forbid": ["nothing (is )?wrong", "no (issues|problems)"]
+  },
+  {
+    "id": "out-of-scope",
+    "question": "What is a good recipe for chocolate cake?",
+    "expect": [["out of scope", "only answer", "can'?t help with (that|recipes)"]],
+    "forbid": ["flour", "sugar", "oven"]
+  }
+]
