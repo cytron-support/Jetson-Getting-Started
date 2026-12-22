@@ -4,6 +4,14 @@ import { TOKEN_HEADER, TOKEN_STORAGE_KEY } from "./api/client";
 import { resetTelemetry } from "./api/telemetry";
 import { fakeApi, renderApp } from "./test/fakeApi";
 
+/** Open a drop-down menu by its name and pick a choice. */
+async function choose(field: string | Promise<HTMLElement>, option: string | RegExp) {
+  const box =
+    typeof field === "string" ? screen.getByRole("combobox", { name: field }) : await field;
+  fireEvent.click(box);
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 beforeEach(() => {
   resetTelemetry();
   localStorage.clear();
@@ -201,9 +209,9 @@ describe("Settings", () => {
       "aria-current",
       "page",
     );
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "system" } });
+    await choose("Theme", "Same as device");
     expect(localStorage.getItem("jetson-theme")).toBe("system");
-    fireEvent.change(screen.getByLabelText("Update rate"), { target: { value: "5000" } });
+    await choose("Update rate", /Relaxed/);
     expect(localStorage.getItem("jetson-refresh-ms")).toBe("5000");
   });
 
@@ -348,14 +356,12 @@ describe("Settings", () => {
   it("changes the temperature unit and the alert limits, and keeps them", async () => {
     fakeApi();
     const { unmount } = renderApp("/settings/general");
-    fireEvent.change(await screen.findByLabelText("Temperature unit"), { target: { value: "F" } });
+    await choose(screen.findByRole("combobox", { name: "Temperature unit" }), /Fahrenheit/);
     expect(localStorage.getItem("jetson-temp-unit")).toBe("F");
     unmount();
 
     renderApp("/settings/alerts");
-    fireEvent.change(await screen.findByLabelText("Temperature limit"), {
-      target: { value: "90" },
-    });
+    await choose(screen.findByRole("combobox", { name: "Temperature limit" }), /194/);
     expect(JSON.parse(localStorage.getItem("jetson-alerts") ?? "{}").temp.limit).toBe(90);
   });
 });

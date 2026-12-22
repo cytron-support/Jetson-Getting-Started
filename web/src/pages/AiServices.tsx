@@ -149,10 +149,7 @@ function KeyForm({ provider, onDone }: { provider: AiProvider; onDone(): void })
             Cancel
           </button>
         </div>
-        <p className="note">
-          The key is stored on the Jetson, readable only by your user, and never shown again. Your
-          account password never reaches the dashboard.
-        </p>
+        <p className="note">Stored on the Jetson and never shown again.</p>
         {error ? (
           <p className="text-bad" role="alert">
             {error}

@@ -1,0 +1,85 @@
+/* Drop-down menu (components/Select.tsx): NVIDIA App look, flat, square corners, green accent. */
+
+.nv-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-width: 180px;
+  height: 44px;
+  padding: 0 var(--space-lg);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--fs-heading);
+  text-align: left;
+}
+.nv-select:hover:not(:disabled) {
+  border-color: var(--border);
+}
+.nv-select[aria-expanded="true"] {
+  border-color: var(--nv-green);
+}
+.nv-select svg {
+  flex: none;
+  color: var(--mute);
+  transition: transform 0.15s;
+}
+.nv-select[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.nv-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-control .nv-select {
+  width: 220px;
+}
+
+.nv-select-list {
+  position: fixed;
+  z-index: 60; /* above dialogs (40) and toasts (50) */
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card-raised);
+  box-shadow: 0 8px 24px var(--scrim);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  list-style: none;
+  outline: none;
+}
+.nv-select-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-lg);
+  cursor: pointer;
+}
+.nv-select-option[data-active="true"] {
+  background: var(--hover);
+}
+.nv-select-option[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+.nv-select-option[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--nv-green);
+}
+.nv-select-option[aria-disabled="true"] {
+  color: var(--mute);
+  cursor: default;
+  opacity: 0.55;
+}

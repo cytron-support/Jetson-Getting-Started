@@ -22,7 +22,8 @@ board is doing, which part is which, and whether anything is wrong.
   readings. It works with Claude, OpenAI, OpenRouter, or a local model through Ollama
   (no internet needed). It can look things up, but it never changes anything by itself.
 - **Safe by default**: risky actions ask first, the stress test stops itself when the board
-  gets too hot, and other devices on your network need a token to use the controls.
+  gets too hot, and an optional token (`DASHBOARD_REQUIRE_TOKEN=1`) locks the controls to the
+  Jetson's own browser. By default, any device that can open the dashboard can use them.
 
 ## Install
 
@@ -51,6 +52,7 @@ and your first ten minutes with the dashboard.
 | [User guide](docs/user-guide.md) | Every page, control and setting in the dashboard |
 | [AI assistant](docs/assistant.md) | Providers, API keys, local models, memory, privacy |
 | [Configuration](docs/configuration.md) | Environment variables and the files the dashboard keeps |
+| [Dependencies](docs/dependencies.md) | Every library, package and tool the dashboard needs, with versions |
 | [Security](docs/security.md) | Who can use the controls, the token, the root helper |
 | [Troubleshooting](docs/troubleshooting.md) | Problems and fixes |
 | [HTTP API](docs/api.md) | Every endpoint, for scripts and integrations |

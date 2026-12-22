@@ -37,6 +37,9 @@ DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN", "").strip()
 TOKEN_FILE = os.path.join(CONFIG_DIR, "token")
 # Choices made in the Settings page (stress limits, Free memory defaults). See server/prefs.py.
 SETTINGS_FILE = os.path.join(CONFIG_DIR, "settings.json")
+# Controls (clocks, fan, power mode, services, reboot...) work from any device that can open
+# the dashboard, with no token. Set DASHBOARD_REQUIRE_TOKEN=1 to ask other devices for the token.
+REQUIRE_TOKEN = os.getenv("DASHBOARD_REQUIRE_TOKEN", "0") == "1"
 # Requests from this machine's own browser (loopback, not via a proxy) need no token.
 TRUST_LOOPBACK = os.getenv("TRUST_LOOPBACK", "1") != "0"
 

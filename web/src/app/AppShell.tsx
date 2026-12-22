@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AssistantPanel, PANEL_ID, TOGGLE_ID } from "../assistant/AssistantPanel";
 import { useAssistant } from "../assistant/store";
+import { DiagnosisProgress } from "../components/DiagnosisProgress";
+import { useDiagnosis } from "./diagnosis";
 import {
   BookIcon,
-  ChatIcon,
+  RobotIcon,
   CytronMark,
   DiagnoseIcon,
   HomeIcon,
@@ -103,19 +105,23 @@ function AssistantToggle() {
     <button
       type="button"
       id={TOGGLE_ID}
-      className={`icon-btn${open ? " is-on" : ""}`}
+      className={`as-fab${open ? " is-on" : ""}`}
       onClick={toggle}
       aria-expanded={open}
       aria-controls={PANEL_ID}
       aria-label={open ? "Close the assistant" : "Open the assistant"}
       title="Assistant"
     >
-      <ChatIcon size={18} />
+      <RobotIcon size={26} />
+      <span className="as-fab-label">Ask the assistant</span>
     </button>
   );
 }
 
 export function AppShell() {
+  const { running } = useDiagnosis();
+  // the progress box belongs to the Diagnose page; Home just runs the scan
+  const onDiagnose = useLocation().pathname.startsWith("/diagnose");
   const { tempUnit } = useSettings();
   return (
     <div className="shell">
@@ -140,7 +146,6 @@ export function AppShell() {
         <div className="tb-right">
           <StressBadge />
           <ConnectionBadge />
-          <AssistantToggle />
           <ThemeToggle />
         </div>
       </header>
@@ -158,6 +163,8 @@ export function AppShell() {
         <Outlet key={tempUnit} />
       </main>
       <AssistantPanel />
+      {running && onDiagnose ? <DiagnosisProgress /> : null}
+      <AssistantToggle />
       <AlertWatcher />
     </div>
   );

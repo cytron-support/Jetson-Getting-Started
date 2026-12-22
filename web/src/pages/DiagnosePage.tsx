@@ -300,7 +300,12 @@ function Report({
 
       <div className="dx-folds">
         {good.length ? (
-          <Fold title={`${good.length} checks passed`} hint="Subsystems and carrier board checks">
+          <Fold
+            key={report.at.getTime()}
+            open
+            title={`${good.length} checks passed`}
+            hint="Subsystems and carrier board checks"
+          >
             <ul className="check-list">
               {good.map((f) => (
                 <li key={f.id} className="check tone-ok">
@@ -361,7 +366,7 @@ export function DiagnosePage() {
   const toast = useToast();
 
   const start = async () => {
-    const r = await run();
+    const r = await run({ hold: true });
     if (!r) return;
     const n = r.health.issues.length;
     toast(
@@ -394,10 +399,6 @@ export function DiagnosePage() {
             <h2 className="dx-intro-title" id="dx-intro-title">
               Check the whole board in one go
             </h2>
-            <p className="dx-intro-sub">
-              One scan reads every subsystem and builds a report with a score. It only reads sensors
-              and logs. Nothing on the board is changed.
-            </p>
             <div className="dx-actions">
               <button
                 type="button"

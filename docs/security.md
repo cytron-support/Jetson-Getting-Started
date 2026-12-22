@@ -1,8 +1,8 @@
 # Security
 
 The dashboard is made for a Jetson on your desk or your own network. Anyone who can reach it
-can see the readings; only the Jetson's own browser, or a browser with the dashboard token, can
-change anything. It has no user accounts and no HTTPS of its own.
+can see the readings. By default they can also use the controls; with `DASHBOARD_REQUIRE_TOKEN=1`
+only the Jetson's own browser, or a browser with the dashboard token, can change anything. It has no user accounts and no HTTPS of its own.
 
 ## How a request is checked
 
@@ -27,7 +27,8 @@ flowchart TD
    domain at your Jetson.
 2. **Same origin**, on requests that change something. A request sent by another website
    through your browser is refused.
-3. **Token**, on requests that change something. Requests from the Jetson's own browser
+3. **Token**, on requests that change something, only when `DASHBOARD_REQUIRE_TOKEN=1`. By
+   default it is off and any device that can open the dashboard can use the controls. When on, requests from the Jetson's own browser
    (loopback, and not forwarded by nginx) are trusted. Others must send the token in the
    `X-Dashboard-Token` header; the dashboard does this for you once you have entered it.
 
@@ -89,7 +90,8 @@ the helper and its rule with `sudo deploy/install.sh --uninstall`.
   watch your network can read them.
 - **Readings are public** to anyone who can reach the port: host name, IP addresses, running
   processes, log lines.
-- **No login and no rate limit.** The token is the only gate for controls.
+- **No login and no rate limit.** With `DASHBOARD_REQUIRE_TOKEN=0` (the default) there is no gate
+  on controls beyond the host and same-origin checks. Set it to `1` on a shared network.
 - **Anything running as your user** on the Jetson can read the token and API keys.
 
 ## Recommendations

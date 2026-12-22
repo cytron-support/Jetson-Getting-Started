@@ -1,7 +1,9 @@
 # AI assistant
 
 The assistant is a sidebar that answers questions about your Jetson using its live readings.
-Open it from the chat icon in the title bar.
+Open it with the green **Ask the assistant** button at the bottom right; the button hides while
+the sidebar is open. An empty chat shows three starter questions. Provider and model are chosen
+in the sidebar header; API keys are in **Settings > AI assistant**.
 
 - It can **look things up**: readings, system logs, failed services, kernel messages, the
   carrier-board check and the 40-pin header.

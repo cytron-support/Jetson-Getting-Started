@@ -15,7 +15,7 @@ taking it off again. For a first install with explanations, see
 | Disk | About 100 MB for the dashboard and its Python environment, more for AI models |
 
 The front end is prebuilt in `static/app/`, so the Jetson does not need Node.js. The only
-Python packages are Flask and waitress (`requirements.txt`).
+Python packages are Flask and waitress (`requirements.txt`). The full list is in [Dependencies](dependencies.md).
 
 ## What runs where
 

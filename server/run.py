@@ -16,10 +16,13 @@ def main(app):
     token = security.get_token()
     where = "DASHBOARD_TOKEN" if config.DASHBOARD_TOKEN else config.TOKEN_FILE
     log.info("Dashboard on http://%s:%d/", config.HOST, config.PORT)
-    log.info("Controls from other devices need the dashboard token (from %s). "
-             "This machine's own browser does not.", where)
-    if sys.stdout.isatty():
-        print(f"\n  Dashboard token: {token}\n")
+    if config.REQUIRE_TOKEN:
+        log.info("Controls from other devices need the dashboard token (from %s). "
+                 "This machine's own browser does not.", where)
+        if sys.stdout.isatty():
+            print(f"\n  Dashboard token: {token}\n")
+    else:
+        log.info("Controls need no token (DASHBOARD_REQUIRE_TOKEN=1 turns the token back on).")
 
     try:
         from waitress import serve

@@ -49,7 +49,13 @@ case "$cmd" in
         ;;
       off)
         if [ -f "$CLOCKS_STORE" ]; then
-          jetson_clocks --restore "$CLOCKS_STORE"
+          if ! jetson_clocks --restore "$CLOCKS_STORE"; then
+            # The power mode changed after the clocks were saved, so the saved values no longer
+            # apply. Setting the current mode again puts the clocks back to that mode's own.
+            mode=$(nvpmodel -q 2>/dev/null | tail -n 1)
+            [[ "$mode" =~ ^[0-9]{1,2}$ ]] || die "could not restore the clocks"
+            echo N | nvpmodel -m "$mode" || die "could not restore the clocks"
+          fi
           rm -f "$CLOCKS_STORE"
         else
           die "no saved clocks to restore (they were not set by the dashboard)"

@@ -653,3 +653,46 @@
 .as-meta-logo > svg {
   flex: none;
 }
+
+/* Assistant button: bottom right, NVIDIA green, with a label so the corner is not bare.
+   It is hidden while the panel is open (the panel has its own close button). */
+:root {
+  --fab-w: 176px;
+}
+.as-fab {
+  position: fixed;
+  z-index: 31; /* above the panel (30), below dialogs (40) */
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  width: var(--fab-w);
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--nv-green);
+  color: var(--on-nv);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.as-fab:hover {
+  background: var(--nv-green-bright);
+}
+.as-fab.is-on {
+  display: none;
+}
+@media (max-width: 760px) {
+  :root {
+    --fab-w: 48px;
+  }
+  .as-fab-label {
+    display: none;
+  }
+}

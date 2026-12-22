@@ -134,7 +134,7 @@ export function DocsPage() {
   );
 
   return (
-    <Page title="Docs" aside={search} subtitle="Guides from NVIDIA and tutorials from Cytron">
+    <Page title="Docs" aside={search}>
       {start.length ? (
         <section className="sec docs-sec" aria-labelledby={`${id}-start`}>
           <h2 className="sec-title" id={`${id}-start`}>

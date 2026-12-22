@@ -1,8 +1,9 @@
-/** Bottom-centre toolbar: camera, rotate, explode, Thermal tools, view options, focus. */
+/** Bottom-left toolbar: camera, rotate, explode, Thermal tools, view options, focus. */
 import { useEffect, useId, useRef, useState } from "react";
 import { FocusIcon, SlidersIcon } from "../../components/icons";
 import {
   ExplodeIcon,
+  LabelsIcon,
   OverviewIcon,
   PortsEdgeIcon,
   RotateIcon,
@@ -221,6 +222,17 @@ export function StageBar({ ref, ...p }: StageBarProps) {
         </>
       ) : null}
       <span className="sb-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="sb-btn sb-cam"
+        aria-pressed={p.options.labels}
+        aria-label="Part labels"
+        onClick={() => p.onOptions({ labels: !p.options.labels })}
+        title={p.options.labels ? "Hide part labels" : "Show part labels"}
+      >
+        <LabelsIcon size={17} />
+        <span className="sb-label">Labels</span>
+      </button>
       <ViewOptionsPopover {...p} />
       <button
         type="button"

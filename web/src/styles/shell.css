@@ -1,6 +1,8 @@
 /* App shell in the NVIDIA App layout: title bar, icon rail, page header, underline tabs. */
 
 .shell {
+  /* page header height; the icon rail's items share it, so their edges line up */
+  --head-h: 58px;
   display: grid;
   grid-template-columns: var(--rail-w) minmax(0, 1fr);
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr);
@@ -31,16 +33,18 @@
   align-items: center;
   gap: var(--space-md);
   min-width: 0;
-  padding: 0 var(--space-md) 0 var(--space-lg);
+  padding: 0 var(--space-lg) 0 0;
   background: var(--frame);
   border-bottom: var(--border-width) solid var(--line);
 }
+/* as wide as the icon rail (less its border), so the mark sits in the same column as the icons */
 .tb-brand {
-  display: inline-grid;
+  display: grid;
   place-items: center;
   flex: none;
-  padding: 5px;
-  border-radius: var(--radius-panel);
+  align-self: stretch;
+  width: calc(var(--rail-w) - var(--border-width));
+  margin-right: calc(var(--space-sm) - var(--border-width));
   transition: background-color 0.15s ease;
 }
 .tb-brand:hover {
@@ -48,8 +52,8 @@
 }
 .tb-mark {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 29px;
+  height: 29px;
 }
 .tb-app {
   display: flex;
@@ -147,7 +151,6 @@
   grid-area: rail;
   display: flex;
   flex-direction: column;
-  padding-top: var(--space-sm);
   overflow-y: auto;
   background: var(--frame);
   border-right: var(--border-width) solid var(--line);
@@ -157,8 +160,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: var(--space-lg) var(--space-xs) 14px;
+  justify-content: center;
+  gap: 4px;
+  height: var(--head-h);
+  flex: none;
+  padding: 0 var(--space-xs);
   color: var(--mute);
   font-size: var(--fs-label);
   font-weight: var(--fw-medium);
@@ -166,8 +172,8 @@
   text-decoration: none;
 }
 .rail-item svg {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
 }
 .rail-item:hover {
   background: var(--hover);
@@ -181,8 +187,8 @@
 .rail-item[aria-current="page"]::before {
   content: "";
   position: absolute;
-  top: 6px;
-  bottom: 6px;
+  top: 0;
+  bottom: 0;
   left: 0;
   width: 3px;
   background: var(--accent);
@@ -214,8 +220,8 @@
   flex: none;
   align-items: baseline;
   gap: var(--space-lg);
-  min-height: 72px;
-  padding: 22px 32px 0;
+  min-height: var(--head-h);
+  padding: 14px 32px 0;
   background: var(--head);
 }
 .page-title {
@@ -314,7 +320,7 @@
     --rail-w: 72px;
   }
   .rail-item {
-    padding: var(--space-md) 2px;
+    padding: 0 2px;
     font-size: var(--fs-caption);
   }
   .page-head,

@@ -16,8 +16,6 @@ import {
   InfoIcon,
   PlusIcon,
   RefreshIcon,
-  SettingsIcon,
-  SparkleIcon,
   StopIcon,
   WarningIcon,
   CheckIcon,
@@ -270,7 +268,8 @@ export function AssistantPanel() {
 
   const close = () => {
     a.setOpen(false);
-    document.getElementById(TOGGLE_ID)?.focus();
+    // the button is hidden while the panel is open: focus it once it is back
+    requestAnimationFrame(() => document.getElementById(TOGGLE_ID)?.focus());
   };
 
   const submit = (e?: FormEvent) => {
@@ -325,18 +324,12 @@ export function AssistantPanel() {
           ? ["Free memory", () => go("/system/performance", { open: "free-memory" })]
           : undefined,
     };
-  } else if (current && !current.tools) {
-    notice = {
-      tone: "info",
-      text: "Guided mode: this model cannot look things up itself, so the dashboard picks the readings for it.",
-    };
   }
 
-  const hint = !provider
-    ? ""
-    : provider.cloud
-      ? `Questions and board readings are sent to ${CLOUD_NAME[provider.id]}.`
-      : "Runs on this Jetson; nothing leaves the board.";
+  // Only the cloud models say anything here: those send the question and readings off the board.
+  const hint = provider?.cloud
+    ? `Questions and readings are sent to ${CLOUD_NAME[provider.id]}.`
+    : "";
 
   return (
     <aside
@@ -363,15 +356,6 @@ export function AssistantPanel() {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => go(SETTINGS)}
-            aria-label="AI settings"
-            title="AI settings"
-          >
-            <SettingsIcon size={18} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
             onClick={close}
             aria-label="Close the assistant"
           >
@@ -391,26 +375,21 @@ export function AssistantPanel() {
       >
         {empty ? (
           <div className="as-empty">
-            <span className="as-empty-icon" aria-hidden="true">
-              {sel ? <ProviderLogo provider={sel.provider} size={22} /> : <SparkleIcon size={22} />}
-            </span>
             <h3>How can I help?</h3>
-            <p>
-              Ask about this Jetson: its readings, logs, ports and pins, or anything about Jetson,
-              Linux and AI.
-            </p>
             <div className="as-starters">
-              {suggestedQuestions(stats, health).map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  className="as-starter"
-                  disabled={!canSend || a.busy}
-                  onClick={() => void a.send(q)}
-                >
-                  {q}
-                </button>
-              ))}
+              {suggestedQuestions(stats, health)
+                .slice(0, 3)
+                .map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="as-starter"
+                    disabled={!canSend || a.busy}
+                    onClick={() => void a.send(q)}
+                  >
+                    {q}
+                  </button>
+                ))}
             </div>
           </div>
         ) : (
@@ -423,9 +402,8 @@ export function AssistantPanel() {
       {a.memoryPrompt ? (
         <div className="as-mem-prompt" role="alert">
           <p>
-            <b>{a.selection?.model}</b> needs about {gb(a.memoryPrompt.needMb)} but only{" "}
-            {gb(a.memoryPrompt.freeMb)} is free. Loading it anyway can slow the board down or make
-            Linux stop apps.
+            <b>{a.selection?.model}</b> needs about {gb(a.memoryPrompt.needMb)}; only{" "}
+            {gb(a.memoryPrompt.freeMb)} is free.
           </p>
           <div className="as-error-actions">
             <button
@@ -466,7 +444,7 @@ export function AssistantPanel() {
         ) : null}
         {!a.live ? (
           <div className="as-notice as-notice-info" role="status">
-            The assistant needs the live Jetson. Readings are simulated right now, so it is off.
+            The assistant needs the live Jetson.
           </div>
         ) : null}
         <div className={`as-box${canSend ? "" : " is-disabled"}`}>

@@ -15,6 +15,7 @@ def isolated(tmp_path, monkeypatch):
     """Keep tests away from the real token, saved API keys and cloud keys."""
     monkeypatch.setattr(config, "TOKEN_FILE", str(tmp_path / "token"))
     monkeypatch.setattr(config, "DASHBOARD_TOKEN", "")
+    monkeypatch.setattr(config, "REQUIRE_TOKEN", True)  # the token rules are tested with it on
     monkeypatch.setattr(config, "SETTINGS_FILE", str(tmp_path / "cfg" / "settings.json"))
     monkeypatch.setattr(config, "AI_KEYS_FILE", str(tmp_path / "cfg" / "ai_keys.json"))
     monkeypatch.setattr(config, "ALLOWED_HOSTS", [])

@@ -41,6 +41,14 @@ export const RotateIcon = (p: IconProps) => (
   </Line>
 );
 
+/** A tag: part labels on or off. */
+export const LabelsIcon = (p: IconProps) => (
+  <Line {...p}>
+    <path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0z" />
+    <circle cx="8.5" cy="8.5" r="1.3" />
+  </Line>
+);
+
 /** Layers pulled apart. */
 export const ExplodeIcon = (p: IconProps) => (
   <Line {...p}>

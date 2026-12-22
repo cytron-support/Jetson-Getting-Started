@@ -7,7 +7,9 @@ Three layers, in order:
    page on another site points its own domain at this device's address.
 2. Same origin (state-changing requests). A browser request whose Origin names another site is
    refused, so other websites cannot drive the dashboard through your browser.
-3. Control token (state-changing requests). Requests from this machine's own browser (loopback and
+3. Control token (state-changing requests), only when DASHBOARD_TOKEN is required
+   (DASHBOARD_REQUIRE_TOKEN=1; by default every device that can reach the dashboard may use the
+   controls). Requests from this machine's own browser (loopback and
    not forwarded by a proxy) are trusted. Anything else must send the token in the
    X-Dashboard-Token header. The token comes from DASHBOARD_TOKEN, or is generated on first run and
    saved to ~/.config/jetson-dashboard/token (mode 0600).
@@ -154,7 +156,7 @@ def token_ok():
 
 
 def control_allowed():
-    return is_local_request() or token_ok()
+    return not config.REQUIRE_TOKEN or is_local_request() or token_ok()
 
 
 def control(view):

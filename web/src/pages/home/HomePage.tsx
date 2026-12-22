@@ -1,6 +1,6 @@
 /**
  * Home: the board fills the stage and the panels sit in fixed edge zones (statistics
- * top-left, parts on the right, toolbar bottom-centre). The camera is framed to the clear
+ * top-left, parts on the right, toolbar bottom-left). The camera is framed to the clear
  * area between them, labels stay out from under them, and Focus mode (F) hides them all.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -230,12 +230,38 @@ export function HomePage() {
     });
   }, []);
 
+  /** Give the statistics strip and the toolbar one shared width, so their edges line up. */
+  const matchWidths = useCallback(() => {
+    const strip = stripRef.current;
+    const bar = barRef.current;
+    const stage = stageRef.current;
+    if (!strip || !bar) return;
+    strip.style.minWidth = "";
+    bar.style.minWidth = "";
+    bar.classList.remove("is-compact");
+    if (!stage || stage.clientWidth < 760) return;
+    // too many buttons for the room: drop their text labels, keep the icons
+    if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add("is-compact");
+    const cap = (el: HTMLElement) => parseFloat(getComputedStyle(el).maxWidth) || Infinity;
+    const width = (el: HTMLElement) => el.getBoundingClientRect().width;
+    // one whole-pixel width for both, so the edges meet exactly
+    const w = Math.floor(
+      Math.min(Math.ceil(Math.max(width(strip), width(bar))), cap(strip), cap(bar)),
+    );
+    strip.style.minWidth = `${w}px`;
+    bar.style.minWidth = `${w}px`;
+  }, []);
+
   useLayoutEffect(() => {
+    matchWidths();
     measure();
   });
 
   useEffect(() => {
-    const ro = new ResizeObserver(() => measure());
+    const ro = new ResizeObserver(() => {
+      matchWidths();
+      measure();
+    });
     for (const el of [
       stageRef.current,
       stripRef.current,
@@ -245,7 +271,7 @@ export function HomePage() {
     ])
       if (el) ro.observe(el);
     return () => ro.disconnect();
-  }, [measure, focus, collapsed, ready, mode]);
+  }, [measure, matchWidths, focus, collapsed, ready, mode]);
 
   // The sidebar slides for 0.22 s: measure again once it has moved.
   useEffect(() => {

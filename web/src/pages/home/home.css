@@ -1,6 +1,6 @@
 /* =============================================================================
    Home: the board fills the stage; panels sit in fixed edge zones.
-   Statistics top-left · parts right · toolbar bottom-centre · the centre stays clear.
+   Statistics top-left · parts right · toolbar bottom-left · the centre stays clear.
    ============================================================================= */
 
 .home-page {
@@ -17,12 +17,14 @@
 
 /* ---------------------------------------------------------------- header -- */
 
-.home-head {
+.page-head.home-head {
   align-items: center;
-  min-height: 64px;
-  padding-top: 0;
+  height: var(--head-h);
+  /* 16 px each side: the title meets the statistics strip, the buttons meet the parts panel */
+  padding: 0 var(--ov-gap, 16px);
 }
 .home-head .page-title {
+  font-size: calc(var(--fs-score) * 0.8);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -31,17 +33,22 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   margin-left: auto;
+}
+.head-actions .btn {
+  min-height: 32px;
+  padding: 0 var(--space-lg);
 }
 .seg {
   display: inline-flex;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--radius-control);
   background: var(--tile);
 }
 .seg button {
-  padding: 7px 16px;
+  min-height: 28px;
+  padding: 0 13px;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -113,9 +120,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  flex: 1 1 auto;
   gap: 2px;
-  min-width: 92px;
-  padding: 10px 16px 10px 14px;
+  min-width: 74px;
+  padding: 8px 13px 8px 11px;
   border-right: 1px solid var(--ov-line);
   color: var(--ink);
   text-decoration: none;
@@ -129,7 +137,7 @@
   font-size: var(--fs-caption);
 }
 .hs-sub {
-  max-width: 150px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -141,7 +149,7 @@
   line-height: 1.1;
 }
 .hs-v b {
-  font-size: var(--fs-reading);
+  font-size: calc(var(--fs-reading) * 0.8);
   font-variant-numeric: tabular-nums;
   font-weight: var(--fw-medium);
 }
@@ -150,7 +158,7 @@
   font-weight: var(--fw-semibold);
 }
 .hs-health {
-  min-width: 128px;
+  min-width: 102px;
 }
 .hs-health .hs-sub {
   color: var(--ink);
@@ -162,7 +170,7 @@
   color: var(--bad);
 }
 .hs-health .score-num {
-  font-size: var(--fs-feature);
+  font-size: calc(var(--fs-feature) * 0.8);
 }
 .score-num.tone-ok {
   color: var(--ok);
@@ -204,6 +212,15 @@
   width: 340px;
   max-height: calc(100% - 2 * var(--ov-gap) - 60px);
   overflow: hidden;
+}
+/* open: runs down to just above the assistant button (48 px, in the corner) */
+.parts-panel:not(.is-min) {
+  bottom: calc(var(--ov-gap) * 2 + 48px);
+  max-height: none;
+}
+/* the toolbar stops short of the open panel */
+.parts-panel:not(.is-min) ~ .stage-bar {
+  max-width: calc(100% - var(--as-inset, 0px) - 340px - 3 * var(--ov-gap));
 }
 .pp-head {
   display: flex;
@@ -565,20 +582,24 @@
 
 .stage-bar {
   bottom: var(--ov-gap);
-  /* centred in the part of the stage the assistant sidebar leaves open */
-  left: calc((100% - var(--as-inset, 0px)) / 2);
+  /* left-aligned with the statistics strip above */
+  left: var(--ov-gap);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
   max-width: calc(100% - var(--as-inset, 0px) - 2 * var(--ov-gap));
   padding: 6px;
-  transform: translateX(-50%);
   white-space: nowrap;
 }
 .sb-cluster {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.stage-bar.is-compact .sb-label,
+.stage-bar.is-compact .sb-slider-label {
+  display: none;
 }
 .sb-group {
   display: flex;
@@ -733,7 +754,8 @@
 /* ------------------------------------------------------------ focus mode -- */
 
 .focus-exit {
-  right: calc(var(--ov-gap) + var(--as-inset, 0px));
+  /* left of the assistant button */
+  right: calc(var(--ov-gap) * 2 + var(--fab-w, 176px) + var(--as-inset, 0px));
   bottom: var(--ov-gap);
   padding: 8px 12px;
   font: inherit;
@@ -751,7 +773,8 @@
 /* -------------------------------------------------------- thermal legend -- */
 
 .thermal-legend {
-  bottom: var(--ov-gap);
+  /* sits above the toolbar, which now shares its left edge */
+  bottom: 72px;
   left: var(--ov-gap);
   width: 200px;
   padding: 8px 12px;
@@ -884,6 +907,12 @@
   }
 }
 @container (max-width: 760px) {
+  .stage-bar,
+  .parts-panel:not(.is-min) ~ .stage-bar {
+    max-width: calc(
+      100% - 3 * var(--ov-gap) - var(--fab-w, 176px)
+    ); /* clear of the assistant button */
+  }
   .stat-strip {
     max-width: calc(100% - 2 * var(--ov-gap) - 120px);
   }

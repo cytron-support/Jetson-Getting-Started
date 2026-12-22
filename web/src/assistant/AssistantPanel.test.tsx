@@ -247,7 +247,6 @@ describe("Assistant sidebar", () => {
     renderApp("/settings");
     const panel = openPanel();
     expect(await within(panel).findByText(/It will not fit/)).toBeTruthy();
-    expect(within(panel).getByText(/nothing leaves the board/)).toBeTruthy();
 
     const box = within(panel).getByLabelText("Question");
     fireEvent.change(box, { target: { value: "hi" } });

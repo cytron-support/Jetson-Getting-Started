@@ -72,8 +72,9 @@ touch real hardware, Ollama or cloud APIs.
 
 - **Routes**: `/` and every non-API path return `static/app/index.html` (client routing);
   `/assets/*` is cached for a year; unknown `/api/*` is a JSON 404.
-- **Security**: state-changing routes use `@control`. The Jetson's own browser (loopback)
-  needs no token; other devices send `X-Dashboard-Token` (the UI asks once). Keep it that way
+- **Security**: state-changing routes use `@control`. By default no token is needed
+  (`DASHBOARD_REQUIRE_TOKEN=0`, the owner's choice); with `=1` the Jetson's own browser (loopback)
+  needs none and other devices send `X-Dashboard-Token` (the UI asks once). Keep it that way
   for any new control route, and add it to `tests/test_security.py`.
 - **Front end data**: one TanStack Query poll of `/api/stats`. If the API is unreachable the
   app switches to "Simulated demo" (`api/mock.ts`) and disables controls.

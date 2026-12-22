@@ -7,7 +7,8 @@ is `null`. Readings that are not available are `null` or `"n/a"`.
 ## Access
 
 - **Reading** (GET) needs nothing, as long as the `Host` header names the Jetson.
-- **Changing** (POST, DELETE, and the diagnostic bundle download) needs one of:
+- **Changing** (POST, DELETE, and the diagnostic bundle download) needs nothing by default
+  (`DASHBOARD_REQUIRE_TOKEN=0`). With `DASHBOARD_REQUIRE_TOKEN=1` it needs one of:
   - the request comes from the Jetson itself (loopback, no proxy headers), or
   - the header `X-Dashboard-Token: <token>`.
 - A browser request whose `Origin` is another site is refused.
@@ -30,7 +31,7 @@ curl -s -X POST -H "Content-Type: application/json" -H "X-Dashboard-Token: $TOKE
 
 ## Overview
 
-| Method | Path | Token | Purpose |
+| Method | Path | Token (when required) | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/stats` | | Live readings |
 | GET | `/api/device` | | Slow-changing device facts |

@@ -19,6 +19,7 @@ import { Dialog } from "../../components/Dialog";
 import { Section } from "../../components/Page";
 import { Switch } from "../../components/Switch";
 import { HelperBanner } from "./HelperBanner";
+import { Select } from "../../components/Select";
 
 const LIMITS: { key: StressLimitKey; label: string; unit: string; hint: string }[] = [
   {
@@ -316,24 +317,18 @@ function ClocksAndFan() {
           fan.available ? (
             <label className="field">
               <span className="visually-hidden">Fan profile</span>
-              <select
+              <Select
+                label="Fan profile"
                 value={fan.current ?? ""}
                 disabled={!canChange || busy === "fan"}
-                onChange={(e) =>
-                  void run(
-                    "fan",
-                    "Fan profile",
-                    () => postFan(e.target.value),
-                    `Fan profile: ${e.target.value}`,
-                  )
+                onChange={(v) =>
+                  void run("fan", "Fan profile", () => postFan(v), `Fan profile: ${v}`)
                 }
-              >
-                {fan.profiles.map((p) => (
-                  <option key={p} value={p}>
-                    {p.charAt(0).toUpperCase() + p.slice(1)}
-                  </option>
-                ))}
-              </select>
+                options={fan.profiles.map((p) => ({
+                  value: p,
+                  label: p.charAt(0).toUpperCase() + p.slice(1),
+                }))}
+              />
             </label>
           ) : null
         }

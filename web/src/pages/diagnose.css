@@ -268,12 +268,15 @@
   padding: 0 var(--space-lg) var(--space-md);
 }
 @media (min-width: 1100px) {
+  /* two columns on shared rows, every row as tall as the tallest, so the lines run straight across */
   .dx-fold-body .check-list {
-    columns: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     column-gap: var(--space-xl);
   }
-  .dx-fold-body .check {
-    break-inside: avoid;
+  .dx-fold-body .check:nth-child(2) {
+    border-top: 0;
   }
 }
 

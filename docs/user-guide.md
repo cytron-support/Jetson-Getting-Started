@@ -78,6 +78,7 @@ in a message.
 | --- | --- |
 | Overview, Top, Underside, Ports | Move the camera to a set view. Underside shows the M.2 cards. |
 | Rotate | Turn the kit slowly. |
+| Labels | Show or hide the part labels on the 3D board. |
 | Exploded | Pull the heatsink, module and carrier board apart. |
 | Fly to the hottest subsystem | Thermal mode: jump to the hottest part. |
 | View options | Part labels, airflow, and **Save image** (a PNG of the current view). |
@@ -221,7 +222,7 @@ browser you are using. Each tab says which.
 | Setting | What it does |
 | --- | --- |
 | Power mode | Every mode in `/etc/nvpmodel.conf` (on the Orin Nano Super, modes such as 15W, 25W and MAXN_SUPER). |
-| Maximum clocks | Runs `jetson_clocks`: CPU, GPU and memory at full speed all the time. Turning it off restores the clocks saved when it was turned on. |
+| Maximum clocks | Runs `jetson_clocks`: CPU, GPU and memory at full speed all the time. Turning it off restores the clocks saved when it was turned on; if they cannot be restored (the power mode changed meanwhile), the current power mode is applied again. |
 | Fan profile | The `nvfancontrol` profiles on the board, such as quiet and cool. |
 | Stress test limits | Stop at temperature (50 to 95 °C), longest run (30 s to 1 h), rest between runs (0 to 1 h), stop after over-current events (1 to 100). |
 
@@ -282,7 +283,7 @@ the controls are read-only: run `sudo deploy/install.sh --admin` on the Jetson.
 
 ## AI assistant sidebar
 
-Open it from the chat icon in the title bar. Ask in plain words; the answer streams in as it
+Open it with the green **Ask the assistant** button at the bottom right. Ask in plain words; the answer streams in as it
 is written.
 
 - **Model picker** (in the box where you type): choose the provider and model for this chat.

@@ -5,6 +5,7 @@ import { Section } from "../../components/Page";
 import { Switch } from "../../components/Switch";
 import { deg } from "../../lib/format";
 import { LIMIT_CHOICES, type AlertPrefs } from "../../lib/alerts";
+import { Select } from "../../components/Select";
 
 type LevelId = "temp" | "mem" | "disk";
 
@@ -50,22 +51,15 @@ export function AlertsTab() {
               <span className="alert-control">
                 <label className="field">
                   <span className="visually-hidden">{l.title} limit</span>
-                  <select
+                  <Select
+                    label={`${l.title} limit`}
                     value={p.limit}
                     disabled={!p.on}
-                    onChange={(e) =>
-                      setAlertPrefs({
-                        ...prefs,
-                        [l.id]: { ...p, limit: Number(e.target.value) },
-                      } as AlertPrefs)
+                    onChange={(limit) =>
+                      setAlertPrefs({ ...prefs, [l.id]: { ...p, limit } } as AlertPrefs)
                     }
-                  >
-                    {choices.map((v) => (
-                      <option key={v} value={v}>
-                        {label(v)}
-                      </option>
-                    ))}
-                  </select>
+                    options={choices.map((v) => ({ value: v, label: label(v) }))}
+                  />
                 </label>
                 <Switch
                   label={`${l.title} alert`}

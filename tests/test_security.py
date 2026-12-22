@@ -107,3 +107,12 @@ def test_auth_endpoint_reports_access(client):
     assert client.get("/api/auth", environ_base=REMOTE).get_json() == {"authorized": False, "local": False}
     r = client.get("/api/auth", environ_base=REMOTE, headers={"X-Dashboard-Token": security.get_token()})
     assert r.get_json()["authorized"] is True
+
+
+def test_controls_need_no_token_when_not_required(client, monkeypatch):
+    monkeypatch.setattr(config, "REQUIRE_TOKEN", False)
+    assert client.get("/api/auth", environ_base=REMOTE).get_json()["authorized"] is True
+    r = client.post("/api/admin/token", environ_base=REMOTE)
+    assert r.status_code != 401
+    r = client.post("/api/admin/token", environ_base=REMOTE, headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403  # other websites are still refused

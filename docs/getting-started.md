@@ -99,11 +99,14 @@ The badge at the top right tells you where the readings come from:
   readings and turns the controls off. See [Troubleshooting](troubleshooting.md) if you
   expected live readings.
 
-### The dashboard token
+### Who can use the controls
 
-Anyone on your network can *look* at the dashboard. To *change* anything (start the stress
-test, switch power mode, free memory), a browser on another device needs the dashboard token.
-The Jetson's own browser never needs it.
+Anyone on your network can *look* at the dashboard. By default, anyone who can open it can also
+*change* things (start the stress test, switch power mode, free memory), so keep the Jetson on a
+network you trust.
+
+To lock the controls to the Jetson's own browser, set `DASHBOARD_REQUIRE_TOKEN=1` (see
+[Configuration](configuration.md)). Other devices then have to send the dashboard token:
 
 ```mermaid
 flowchart TD
@@ -116,14 +119,7 @@ flowchart TD
     E --> OK
 ```
 
-The first time you use a control from another device, the dashboard asks for the token. On
-the Jetson, show it with:
-
-```sh
-cat ~/.config/jetson-dashboard/token
-```
-
-Paste it in once and that browser remembers it. You can also copy it from
+Show the token on the Jetson with `cat ~/.config/jetson-dashboard/token`, or copy it from
 **Settings > Access** in the Jetson's own browser.
 
 ## 5. Your first ten minutes
@@ -168,7 +164,7 @@ choices are kept per browser.
 
 ## 6. Add the AI assistant
 
-Click the chat icon in the title bar to open the assistant. It answers questions about this
+Click the green **Ask the assistant** button at the bottom right to open the assistant. It answers questions about this
 board ("Why is my fan loud?", "Is my power supply good enough?", "Which pins are I2C?") using
 the live readings.
 

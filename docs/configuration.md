@@ -34,6 +34,7 @@ environment, and **Reset** in **Settings > Maintenance** falls back to it again.
 | --- | --- | --- |
 | `ALLOWED_HOSTS` | empty | Extra host names the dashboard answers to, comma separated. Its own names and IP addresses are always allowed. `*` turns the check off. |
 | `DASHBOARD_TOKEN` | generated | Token for controls from other devices. Empty: a random one is made on first start and saved in `~/.config/jetson-dashboard/token`. When set here, **Make a new token** in Settings is disabled. |
+| `DASHBOARD_REQUIRE_TOKEN` | `0` | `0`: every device that can open the dashboard can use the controls, with no token. `1`: other devices must send the token. |
 | `TRUST_LOOPBACK` | `1` | `0` requires the token in the Jetson's own browser as well. |
 | `DASHBOARD_CONFIG_DIR` | `~/.config/jetson-dashboard` | Where the token, saved settings and API keys are kept. |
 

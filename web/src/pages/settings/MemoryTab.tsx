@@ -18,6 +18,7 @@ import { Dialog } from "../../components/Dialog";
 import { Section } from "../../components/Page";
 import { Switch } from "../../components/Switch";
 import { HelperBanner } from "./HelperBanner";
+import { Select } from "../../components/Select";
 
 function FreeMemoryDefaults() {
   const saved = useSavedSettings();
@@ -80,7 +81,6 @@ function FreeMemoryDefaults() {
           </span>
         </label>
       ))}
-      <p className="note">Free memory still shows the list and asks before it stops anything.</p>
     </fieldset>
   );
 }
@@ -179,17 +179,16 @@ function SwapSection() {
       control={
         <label className="field">
           <span className="visually-hidden">Swap file size</span>
-          <select
+          <Select<number>
+            label="Swap file size"
             value={swap.swapfile_gb}
             disabled={!helper || busy === "swap"}
-            onChange={(e) => setWant(Number(e.target.value))}
-          >
-            {swap.sizes_gb.map((g) => (
-              <option key={g} value={g}>
-                {g ? `${g} GB swap file` : "No swap file"}
-              </option>
-            ))}
-          </select>
+            onChange={setWant}
+            options={swap.sizes_gb.map((g) => ({
+              value: g,
+              label: g ? `${g} GB swap file` : "No swap file",
+            }))}
+          />
         </label>
       }
     >
@@ -317,15 +316,7 @@ function ServicesSection() {
   const { busy, run } = useAdminAction();
   if (!data) return null;
   return (
-    <Section
-      level={3}
-      title="Services"
-      description={
-        <>
-          <p>Choose what starts by itself when the Jetson boots.</p>
-        </>
-      }
-    >
+    <Section level={3} title="Services">
       <ul className="svc-list">
         {data.services.map((svc) => (
           <li key={svc.id} className="svc">
@@ -379,16 +370,7 @@ export function MemoryTab() {
   return (
     <div className="tabpanel">
       <HelperBanner />
-      <Section
-        level={3}
-        title="Free memory defaults"
-        description={
-          <p>
-            Choose what Free memory picks for you. You can still change the ticks each time you open
-            it.
-          </p>
-        }
-      >
+      <Section level={3} title="Free memory defaults">
         {live ? (
           <FreeMemoryDefaults />
         ) : (

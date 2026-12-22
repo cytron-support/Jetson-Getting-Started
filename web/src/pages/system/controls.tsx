@@ -20,6 +20,7 @@ import { Dialog } from "../../components/Dialog";
 import { Section } from "../../components/Page";
 import { Switch } from "../../components/Switch";
 import { clock } from "../../lib/format";
+import { Select } from "../../components/Select";
 
 const DEMO_NOTE = "Needs the live board. Readings are simulated right now.";
 
@@ -220,31 +221,27 @@ export function StressControl() {
       <div className="row-fields">
         <label className="field">
           Load
-          <select
+          <Select<StressMode>
+            label="Load"
             value={mode}
-            onChange={(e) => setMode(e.target.value as StressMode)}
+            onChange={setMode}
             disabled={active || !live}
-          >
-            {MODES.map((m) => (
-              <option key={m.id} value={m.id} disabled={m.id !== "cpu" && !!gpuMissing}>
-                {m.label}
-              </option>
-            ))}
-          </select>
+            options={MODES.map((m) => ({
+              value: m.id,
+              label: m.label,
+              disabled: m.id !== "cpu" && !!gpuMissing,
+            }))}
+          />
         </label>
         <label className="field">
           Duration
-          <select
+          <Select<number>
+            label="Duration"
             value={seconds}
-            onChange={(e) => setSeconds(Number(e.target.value))}
+            onChange={setSeconds}
             disabled={active || !live}
-          >
-            {DURATIONS.map((d) => (
-              <option key={d.s} value={d.s}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            options={DURATIONS.map((d) => ({ value: d.s, label: d.label }))}
+          />
         </label>
       </div>
       <Dialog

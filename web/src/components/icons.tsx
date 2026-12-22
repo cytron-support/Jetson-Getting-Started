@@ -90,6 +90,17 @@ export const ChatIcon = (p: IconProps) => (
   </Line>
 );
 
+export const RobotIcon = (p: IconProps) => (
+  <Line {...p}>
+    <rect x="4" y="8" width="16" height="11" rx="3" />
+    <path d="M12 8V4.5M2.5 12.5v3M21.5 12.5v3" />
+    <circle cx="12" cy="3.6" r="1" />
+    <circle cx="9" cy="13" r="1.1" />
+    <circle cx="15" cy="13" r="1.1" />
+    <path d="M9.5 16.5h5" />
+  </Line>
+);
+
 export const SparkleIcon = (p: IconProps) => (
   <Line {...p}>
     <path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z" />
